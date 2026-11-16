@@ -337,8 +337,11 @@ The script will:
 3. Collect commits since the last tag
 4. Generate a changelog entry grouped by category
 5. Update `CHANGELOG.md` and `pubspec.yaml`
-6. Prompt for confirmation
-7. Commit and create an annotated tag
+6. Prompt for confirmation.  You can edit the new entry in `CHANGELOG.md` by
+   hand while the prompt waits
+7. Commit and create an annotated tag.  The tag message is the entry as it
+   stands in `CHANGELOG.md` at that moment, and becomes the GitHub release
+   notes
 
 After the script completes, push with `git push && git push --tags`.
 

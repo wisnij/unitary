@@ -952,6 +952,110 @@ void main() {
     });
   });
 
+  group('extractVersionSection', () {
+    const header =
+        'Changelog\n'
+        '=========\n'
+        '\n'
+        'All notable changes.\n';
+
+    const content =
+        '$header'
+        '\n\n'
+        '[0.2.0] - 2026-02-01\n'
+        '--------------------\n'
+        '\n'
+        'Fix the build\n'
+        '\n\n'
+        '[0.1.10] - 2026-01-15\n'
+        '---------------------\n'
+        '\n'
+        '### Fixed\n'
+        '\n'
+        '- A bug\n'
+        '\n\n'
+        '[0.1.0] - 2026-01-01\n'
+        '--------------------\n'
+        '\n'
+        '### Added\n'
+        '\n'
+        '- Initial release\n'
+        '\n'
+        '[0.2.0]: https://example.com/compare/v0.1.10...v0.2.0\n'
+        '[0.1.10]: https://example.com/compare/v0.1.0...v0.1.10\n';
+
+    test('returns null when the version has no section', () {
+      expect(extractVersionSection(content, '0.3.0'), isNull);
+    });
+
+    test('returns the heading, dashes, and body of the section', () {
+      expect(
+        extractVersionSection(content, '0.1.10'),
+        '[0.1.10] - 2026-01-15\n'
+        '---------------------\n'
+        '\n'
+        '### Fixed\n'
+        '\n'
+        '- A bug\n',
+      );
+    });
+
+    test('keeps body text that is not under a heading', () {
+      expect(
+        extractVersionSection(content, '0.2.0'),
+        '[0.2.0] - 2026-02-01\n'
+        '--------------------\n'
+        '\n'
+        'Fix the build\n',
+      );
+    });
+
+    test('stops the last section at the link references', () {
+      final section = extractVersionSection(content, '0.1.0')!;
+      expect(section, endsWith('- Initial release\n'));
+      expect(section, isNot(contains('https://')));
+    });
+
+    test('does not match a version that only shares a prefix', () {
+      // "0.1.1" is a prefix of "0.1.10" and must not match its heading.
+      expect(extractVersionSection(content, '0.1.1'), isNull);
+    });
+
+    test('does not match a link reference for the version', () {
+      const onlyLink =
+          '$header'
+          '\n'
+          '[0.2.0]: https://example.com/compare/v0.1.0...v0.2.0\n';
+      expect(extractVersionSection(onlyLink, '0.2.0'), isNull);
+    });
+
+    test('returns the heading alone when the body is empty', () {
+      const emptyBody =
+          '$header'
+          '\n\n'
+          '[0.2.0] - 2026-02-01\n'
+          '--------------------\n'
+          '\n\n'
+          '[0.1.0] - 2026-01-01\n'
+          '--------------------\n'
+          '\n'
+          '- Initial release\n';
+      expect(
+        extractVersionSection(emptyBody, '0.2.0'),
+        '[0.2.0] - 2026-02-01\n'
+        '--------------------\n',
+      );
+    });
+
+    test('feeds formatTagMessage with a hand-edited body', () {
+      final message = formatTagMessage(
+        '0.2.0',
+        extractVersionSection(content, '0.2.0')!,
+      );
+      expect(message, 'Release v0.2.0\n\nFix the build');
+    });
+  });
+
   group('updateUnreleasedSection', () {
     const header =
         'Changelog\n'

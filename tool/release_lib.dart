@@ -509,6 +509,51 @@ String? extractUnreleasedBody(String changelog) {
   return lines.sublist(actualStart, bodyEnd).join('\n');
 }
 
+/// Extracts the section for [version] from [changelog] as it now stands.
+///
+/// Returns the heading line, the dashes line, and the body, with trailing
+/// blank lines removed and a final newline: the same form as
+/// [formatChangelogSection] produces.  The section ends at the next version
+/// heading or at the link references, whichever comes first.  Returns null
+/// if [changelog] has no section for [version].
+///
+/// The release command uses this to read back the entry after the
+/// confirmation prompt, so that edits made by hand at the prompt reach the
+/// tag message.
+String? extractVersionSection(String changelog, String version) {
+  final lines = changelog.split('\n');
+  final dashes = RegExp(r'^-+\s*$');
+  final linkReference = RegExp(r'^\[[^\]]+\]:\s');
+
+  var headingIndex = -1;
+  for (var i = 0; i < lines.length - 1; i++) {
+    final line = lines[i];
+    if ((line == '[$version]' || line.startsWith('[$version] ')) &&
+        dashes.hasMatch(lines[i + 1])) {
+      headingIndex = i;
+      break;
+    }
+  }
+  if (headingIndex < 0) {
+    return null;
+  }
+
+  final bodyStart = headingIndex + 2;
+  var end = _findNextSectionStart(lines, bodyStart);
+  for (var i = bodyStart; i < end; i++) {
+    if (linkReference.hasMatch(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+
+  while (end > bodyStart && lines[end - 1].trim().isEmpty) {
+    end--;
+  }
+
+  return '${lines.sublist(headingIndex, end).join('\n')}\n';
+}
+
 /// Inserts or replaces the `[Unreleased]` section and its link reference in
 /// [changelog].
 ///

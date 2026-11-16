@@ -14,7 +14,9 @@
 /// The `major`/`minor`/`patch` subcommands bump the version, then either
 /// consume the existing [Unreleased] section (if present) or generate a
 /// changelog entry from commits, update pubspec.yaml and CHANGELOG.md,
-/// commit, and tag.
+/// commit, and tag.  The tag message is read back from CHANGELOG.md after the
+/// confirmation prompt, so the entry can be edited by hand while the prompt
+/// waits.
 library;
 
 import 'dart:io';
@@ -343,7 +345,16 @@ void _runRelease(BumpType bumpType, {required bool dryRun}) {
     exit(1);
   }
 
-  final tagMessage = formatTagMessage('$newVersion', changelogSection);
+  // Build the tag message from CHANGELOG.md as committed, not from the entry
+  // generated above: the entry may have been edited by hand at the prompt.
+  final committedSection = extractVersionSection(
+    changelogFile.readAsStringSync(),
+    '$newVersion',
+  );
+  final tagMessage = formatTagMessage(
+    '$newVersion',
+    committedSection ?? changelogSection,
+  );
   final tagResult = Process.runSync('git', [
     'tag',
     '-a',

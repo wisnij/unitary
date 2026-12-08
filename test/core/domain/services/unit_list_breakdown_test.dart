@@ -176,6 +176,65 @@ void main() {
     });
   });
 
+  group('breakDownUnitList negative members', () {
+    test('negative first member rounds its count toward zero', () {
+      final b = breakDown('1 m', ['-1 ft', 'in'], UnitListMode.plain);
+      expect(b.negative, isFalse);
+      expect(b.parts, [
+        part(0, -3, whole: true),
+        part(1, 3.3700787, whole: false),
+      ]);
+    });
+
+    test('negative input with a negative member', () {
+      final b = breakDown('-1 m', ['-1 ft', 'in'], UnitListMode.plain);
+      expect(b.negative, isTrue);
+      expect(b.parts, [
+        part(0, -3, whole: true),
+        part(1, 3.3700787, whole: false),
+      ]);
+    });
+
+    test('negative last member takes a negative fractional count', () {
+      final b = breakDown('1 m', ['ft', '-1 in'], UnitListMode.plain);
+      expect(b.parts, [
+        part(0, 3, whole: true),
+        part(1, -3.3700787, whole: false),
+      ]);
+    });
+
+    test('every member negative', () {
+      final b = breakDown('1 m', ['-1 ft', '-1 in'], UnitListMode.plain);
+      expect(b.parts, [
+        part(0, -3, whole: true),
+        part(1, -3.3700787, whole: false),
+      ]);
+    });
+
+    test('repeat-last mode with a negative last member', () {
+      final b = breakDown('1 m', ['ft', '-1 in'], UnitListMode.repeatLast);
+      expect(b.parts, [
+        part(0, 3, whole: true),
+        part(1, -3, whole: true),
+        part(1, -0.37007874, whole: false),
+      ]);
+    });
+
+    test('round-down mode with a negative last member', () {
+      final b = breakDown('1 m', ['ft', '-1 in'], UnitListMode.roundDown);
+      expect(b.parts, [part(0, 3, whole: true), part(1, -3, whole: true)]);
+      expect(b.rounded, isTrue);
+    });
+
+    test('negative member count snaps within the tolerance', () {
+      final b = breakDown('2.9999999999 ft', [
+        '-1 ft',
+        'in',
+      ], UnitListMode.plain);
+      expect(b.parts, [part(0, -3, whole: true)]);
+    });
+  });
+
   group('breakDownUnitList errors', () {
     test('zero-valued member raises division by zero', () {
       expect(

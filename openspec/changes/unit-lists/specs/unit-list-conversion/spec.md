@@ -160,8 +160,9 @@ repeat-last mode as plain mode with the last member repeated once.  For each
 member in order:
 
 - Every member except the last in plain or repeat-last mode SHALL take the
-  largest whole-number count that fits in the remaining value, subject to the
-  zero tolerance below.
+  whole-number count that fits in the remaining value, rounded toward zero,
+  subject to the zero tolerance below.  A member with a negative value
+  therefore takes a negative count.
 - The last member in plain or repeat-last mode SHALL take the whole
   remaining value as a fractional count.
 - In round-down mode every member, including the last, SHALL take a
@@ -284,6 +285,20 @@ check as `Quantity` division, so a member whose value is zero raises
 - **THEN** `negative` is true and the parts are 3 on `ft` and about 3.3700787
   on `in`
 
+#### Scenario: Negative member rounds toward zero
+
+- **WHEN** `1 m` is broken down over `-1 ft`, `in` in plain mode at
+  precision 8
+- **THEN** the parts are -3 (whole) on `-1 ft` and about 3.3700787
+  (fractional) on `in`
+
+#### Scenario: Negative last member in repeat-last mode
+
+- **WHEN** `1 m` is broken down over `ft`, `-1 in` in repeat-last mode at
+  precision 8
+- **THEN** the parts are 3 on `ft`, -3 (whole) on `-1 in`, and about
+  -0.37007874 (fractional) on `-1 in`
+
 #### Scenario: Zero-valued member raises division by zero
 
 - **WHEN** `1 m` is broken down over `0 ft`, `in`
@@ -364,6 +379,11 @@ When `rounded` is true, a separate note SHALL read
 
 - **WHEN** `evaluate("-1 m", "ft;in")` is called at precision 8
 - **THEN** the formatted result is `= -3 ft - 3.3700787 in`
+
+#### Scenario: Negative member result
+
+- **WHEN** `evaluate("m", "-1 ft;in")` is called at precision 8
+- **THEN** the formatted result is `= -3 (-1 ft) + 3.3700787 in`
 
 #### Scenario: Zero result
 

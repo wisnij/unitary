@@ -179,7 +179,7 @@ for each member i (value v):
      if r > T: add part (x, whole if snapped)
      r = 0; stop
   n = round(x)
-  k = (|x − n| × v ≤ T) ? n : floor(x)     -- snap in both directions
+  k = (|x − n| × |v| ≤ T) ? n : trunc(x)  -- snap in both directions
   if k ≠ 0: add whole part (k)
   r = max(0, r − k × v)
   if r ≤ T: r = 0; stop
@@ -218,11 +218,16 @@ does.  `roundDown` therefore rounds toward zero, which matches GNU's `-r`.
 
 **Members with zero or negative values** get no special handling (the
 maintainer's decision).  A zero member fails with the existing "Division by
-zero" error (D6); a negative member gives odd but harmless output, as in GNU.
+zero" error (D6).  Whole counts are rounded toward zero, as in GNU, so a
+negative member gives a negative count and the remainder keeps its sign.
+The output looks odd but is correct and matches GNU character for character:
+`1 m` → `-1 ft;in` is `-3 (-1 ft) + 3.3700787 in`, and `-1 m` → `-1 ft;in`
+is `--3 (-1 ft) - 3.3700787 in`.  For positive members, rounding toward zero
+is the same as rounding down.
 
 ### D6. Division goes through `Quantity`
 
-`double.infinity.floor()` throws an uncaught `UnsupportedError` in Dart.
+`double.infinity.truncate()` throws an uncaught `UnsupportedError` in Dart.
 Dividing a raw `double` by a zero member would therefore crash the
 evaluation, instead of showing an error.  The algorithm divides through
 `Quantity` (or the same check), so a zero member surfaces as the existing

@@ -86,6 +86,27 @@ void main() {
       );
     });
 
+    test('negative member', () {
+      expect(
+        convert('m', '-1 ft;in').formattedResult,
+        '= -3 (-1 ft) + 3.3700787 in',
+      );
+    });
+
+    test('negative input with a negative member', () {
+      expect(
+        convert('-1 m', '-1 ft;in').formattedResult,
+        '= --3 (-1 ft) - 3.3700787 in',
+      );
+    });
+
+    test('negative last member in repeat-last mode', () {
+      expect(
+        convert('m', 'ft;-1 in;').formattedResult,
+        '= 3 ft + -3 (-1 in) + -0.37007874 (-1 in)',
+      );
+    });
+
     test('zero result has no rounding note', () {
       final result = convert('0 m', 'ft;in;;');
       expect(result.formattedResult, '= 0 in');

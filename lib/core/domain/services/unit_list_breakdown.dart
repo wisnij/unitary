@@ -15,8 +15,9 @@ class UnitListPart {
   /// member can appear twice: once whole and once fractional.
   final int memberIndex;
 
-  /// The count of the member, always non-negative.  The breakdown's sign is
-  /// in [UnitListBreakdown.negative].
+  /// The count of the member.  The input's sign is in
+  /// [UnitListBreakdown.negative], so the count is negative only when the
+  /// member's value is negative.
   final double count;
 
   /// Whether [count] is a whole number.
@@ -66,8 +67,11 @@ class UnitListBreakdown {
 ///   remainder is discarded, rounding toward zero.
 ///
 /// The algorithm works on the absolute value of the input and reports the
-/// sign separately.  Zero counts are left out wherever they fall; if every
-/// count is zero, the result is a single zero on the last member.
+/// sign separately.  Whole counts are rounded toward zero, so a member with
+/// a negative value gets a negative count and the remainder keeps its sign,
+/// as in GNU Units: `1 m` over `-1 ft;in` is `-3 (-1 ft) + 3.3700787 in`.
+/// Zero counts are left out wherever they fall; if every count is zero, the
+/// result is a single zero on the last member.
 ///
 /// **The zero tolerance is relative to the whole input.**  A count within
 /// `T = |input| × 10^(−precision)` (in base units) of a whole number snaps
@@ -134,7 +138,7 @@ UnitListBreakdown breakDownUnitList({
 
     final whole = (count - nearest).abs() * unitValue.abs() <= tolerance
         ? nearest
-        : count.floorToDouble();
+        : count.truncateToDouble();
     if (whole != 0) {
       parts.add(UnitListPart(memberIndex, whole, isWhole: true));
     }

@@ -8,6 +8,9 @@ enum CompletionEntryKind {
 
   /// A registered function (builtin or defined).
   function,
+
+  /// A registered unit list alias, such as `ftin`.
+  unitList,
 }
 
 /// A single entry in a predictive-completion suggestion list.

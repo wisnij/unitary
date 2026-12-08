@@ -3,6 +3,7 @@
 
 import '../models/function.dart';
 import '../models/unit.dart';
+import '../models/unit_list.dart';
 import '../models/unit_repository.dart';
 import '../parser/expression_parser.dart';
 
@@ -43825,4 +43826,138 @@ void registerDefinedFunctions(UnitRepository repo) {
       ),
     );
   }
+}
+
+/// Registers all unit list aliases into the given [repo].
+/// Must be called after units, prefixes, and functions are registered,
+/// so that name collisions with them are detected.
+void registerUnitLists(UnitRepository repo) {
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'uswt',
+      definition: 'lb;oz',
+      members: ['lb', 'oz'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'hms',
+      definition: 'hr;min;sec',
+      members: ['hr', 'min', 'sec'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'time',
+      definition: 'year;day;hr;min;sec',
+      members: ['year', 'day', 'hr', 'min', 'sec'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'dms',
+      definition: 'deg;arcmin;arcsec',
+      members: ['deg', 'arcmin', 'arcsec'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin',
+      definition: 'ft;in;1|8 in',
+      members: ['ft', 'in', '1|8 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin1',
+      definition: 'ft;in',
+      members: ['ft', 'in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin2',
+      definition: 'ft;in;1|2 in',
+      members: ['ft', 'in', '1|2 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin4',
+      definition: 'ft;in;1|4 in',
+      members: ['ft', 'in', '1|4 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin8',
+      definition: 'ft;in;1|8 in',
+      members: ['ft', 'in', '1|8 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin16',
+      definition: 'ft;in;1|16 in',
+      members: ['ft', 'in', '1|16 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin32',
+      definition: 'ft;in;1|32 in',
+      members: ['ft', 'in', '1|32 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'ftin64',
+      definition: 'ft;in;1|64 in',
+      members: ['ft', 'in', '1|64 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'inchfine',
+      definition: 'in;1|8 in;1|16 in;1|32 in;1|64 in',
+      members: ['in', '1|8 in', '1|16 in', '1|32 in', '1|64 in'],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'by2',
+      definition: '1;1|2;1|4;1|8;1|16;1|32;1|64;1|128;1|256',
+      members: [
+        '1',
+        '1|2',
+        '1|4',
+        '1|8',
+        '1|16',
+        '1|32',
+        '1|64',
+        '1|128',
+        '1|256',
+      ],
+    ),
+  );
+  repo.registerUnitList(
+    const UnitListAlias(
+      id: 'usvol',
+      definition:
+          'cup;3|4 cup;2|3 cup;1|2 cup;1|3 cup;1|4 cup;tbsp;tsp;1|2 tsp;1|4 tsp;1|8 tsp',
+      members: [
+        'cup',
+        '3|4 cup',
+        '2|3 cup',
+        '1|2 cup',
+        '1|3 cup',
+        '1|4 cup',
+        'tbsp',
+        'tsp',
+        '1|2 tsp',
+        '1|4 tsp',
+        '1|8 tsp',
+      ],
+    ),
+  );
 }

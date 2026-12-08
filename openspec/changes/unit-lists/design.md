@@ -175,7 +175,7 @@ r = |q|
 for each member i (value v):
   x = r / v                        -- divides through Quantity (D6)
   if i is the last member and the mode is plain or repeatLast:
-     if x is within T/v of an integer: x = that integer
+     if |x − round(x)| ≤ |x| × 10^(−precision): x = round(x)   -- displays whole
      if r > T: add part (x, whole if snapped)
      r = 0; stop
   n = round(x)
@@ -199,6 +199,13 @@ this reasoning.  The rule matches GNU in the common cases (`1 ft` →
 only where the remainder is invisible at that precision anyway:
 `3.0000000001 ft` → `ft;in` gives `3 ft` where GNU shows
 `3 ft + 1.2e-09 in`.
+
+The last member's fractional count is snapped with its own precision, not
+with `T`.  `T` can be large compared with a small last member: at
+precision 2, `12.4 ft` → `ft;in` has `T` ≈ 0.04 m, and snapping the 4.8 in
+remainder with it would show `5 in`.  The fractional count is only marked
+whole when it would display as a whole number anyway, which still clears
+floating-point dust (`0.25 in` → `in;1|8in` is `2|8in`).
 
 **Zero parts are skipped wherever they fall,** as in GNU (`1.01 ft` →
 `ft;in;1|8in` gives `1 ft + 0.96 × 1|8in`).  An all-zero result is

@@ -40,6 +40,11 @@ void main() {
           formattedReciprocal: '= (1 / 0.44704) s/m',
           outputUnit: 's/m',
         ),
+        const UnitListConversionResult(formattedResult: '= 3 ft + 3 in'),
+        const UnitListDefinitionResult(
+          label: 'ftin =',
+          definition: 'ft;in;1|8 in',
+        ),
         const EvaluationError(message: 'bad'),
       ];
       for (final variant in variants) {
@@ -131,7 +136,7 @@ void main() {
       );
       expect(
         resultSpeechLabel(state),
-        'Result: tempF(x) equals x times 9 over 5 + 32',
+        'Result: tempF(x) equals x times 9 over 5 plus 32',
       );
     });
 
@@ -166,6 +171,36 @@ void main() {
         'Result: reciprocal conversion. 1 per mph. '
         'equals 2.2369363 s per m. equals (1 per 0.44704) s per m',
       );
+    });
+
+    test('rounded unit list result speaks the note after the value', () {
+      const state = UnitListConversionResult(
+        formattedResult: '= 3 ft + 3 in + 2|8in',
+        roundingNote: 'rounded down to nearest 1|8in',
+      );
+      expect(
+        resultSpeechLabel(state),
+        'Result: equals 3 ft plus 3 in plus 2 over 8in. '
+        'rounded down to nearest 1 over 8in',
+      );
+    });
+
+    test('unrounded unit list result speaks only the value', () {
+      const state = UnitListConversionResult(
+        formattedResult: '= -3 ft - 3.3700787 in',
+      );
+      expect(
+        resultSpeechLabel(state),
+        'Result: equals -3 ft minus 3.3700787 in',
+      );
+    });
+
+    test('unit list definition speaks label and definition', () {
+      const state = UnitListDefinitionResult(
+        label: 'hms =',
+        definition: 'hr;min;sec',
+      );
+      expect(resultSpeechLabel(state), 'Result: hms equals hr;min;sec');
     });
 
     test('error is prefixed with Error: and message is spoken verbatim', () {

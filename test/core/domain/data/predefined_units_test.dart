@@ -187,4 +187,86 @@ void main() {
       );
     });
   });
+
+  group('Unit list aliases', () {
+    late UnitRepository repo;
+    late ExpressionParser parser;
+
+    setUpAll(() {
+      repo = UnitRepository.withPredefinedUnits();
+      parser = ExpressionParser(repo: repo);
+    });
+
+    test('all 15 predefined aliases are registered', () {
+      const names = [
+        'uswt',
+        'hms',
+        'time',
+        'dms',
+        'ftin',
+        'ftin1',
+        'ftin2',
+        'ftin4',
+        'ftin8',
+        'ftin16',
+        'ftin32',
+        'ftin64',
+        'inchfine',
+        'by2',
+        'usvol',
+      ];
+      for (final name in names) {
+        expect(repo.findUnitList(name), isNotNull, reason: name);
+      }
+      expect(repo.allUnitLists, hasLength(names.length));
+    });
+
+    test('the continued usvol definition is complete', () {
+      expect(repo.findUnitList('usvol')!.members, [
+        'cup',
+        '3|4 cup',
+        '2|3 cup',
+        '1|2 cup',
+        '1|3 cup',
+        '1|4 cup',
+        'tbsp',
+        'tsp',
+        '1|2 tsp',
+        '1|4 tsp',
+        '1|8 tsp',
+      ]);
+    });
+
+    test('every alias parses, evaluates, and is conformable', () {
+      final dimensionlessIds = repo.dimensionlessIds;
+      final problems = <String>[];
+      for (final alias in repo.allUnitLists) {
+        try {
+          final node = parser.parseQuery(alias.id);
+          if (node is! UnitListNode) {
+            problems.add('${alias.id}: parsed as ${node.runtimeType}');
+            continue;
+          }
+          final values = [
+            for (final member in node.members)
+              parser.evaluateNode(member.expression),
+          ];
+          for (var i = 1; i < values.length; i++) {
+            if (!values[i].dimension.isConformableIgnoring(
+              values.first.dimension,
+              dimensionlessIds,
+            )) {
+              problems.add(
+                '${alias.id}: "${node.members[i].text}" is not conformable '
+                'with "${node.members.first.text}"',
+              );
+            }
+          }
+        } on Exception catch (e) {
+          problems.add('${alias.id}: $e');
+        }
+      }
+      expect(problems, isEmpty);
+    });
+  });
 }

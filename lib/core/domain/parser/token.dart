@@ -43,6 +43,12 @@ enum TokenType {
   /// Argument separator: `,`.
   comma,
 
+  /// Unit list separator: `;`, as in `ft;in`.
+  ///
+  /// Only valid in a conversion target, where it separates the members of a
+  /// unit list and, as a trailing `;` or `;;`, selects the list's mode.
+  semicolon,
+
   // Prefix operators
   /// Inverse function application: `~`, as in `~tempF`.
   ///
@@ -70,7 +76,20 @@ class Token {
   /// The 1-based column number where this token starts.
   final int column;
 
-  const Token(this.type, this.lexeme, this.literal, this.line, this.column);
+  /// The 0-based offset of this token's first character in the source.
+  ///
+  /// Every token's [lexeme] is exactly the source text it was scanned from,
+  /// so `source.substring(offset, offset + lexeme.length) == lexeme`.
+  final int offset;
+
+  const Token(
+    this.type,
+    this.lexeme,
+    this.literal,
+    this.line,
+    this.column, {
+    required this.offset,
+  });
 
   @override
   String toString() => 'Token($type, ${literal ?? lexeme})';

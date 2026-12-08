@@ -20,6 +20,20 @@ void main() {
         expect(result.start, equals(0));
       });
 
+      test('cursor at end of identifier after a semicolon', () {
+        final result = tokenAtCursor('ft;inc', 6);
+        expect(result, isNotNull);
+        expect(result!.prefix, equals('inc'));
+        expect(result.start, equals(3));
+      });
+
+      test('cursor at end of identifier after a double semicolon', () {
+        // A malformed list still lexes, so completion keeps working.
+        final result = tokenAtCursor('ft;;inc', 7);
+        expect(result!.prefix, equals('inc'));
+        expect(result.start, equals(4));
+      });
+
       test('cursor at end of identifier preceded by operator', () {
         // "5*km" — '*' at 1, 'k' at 2, end=4.
         final result = tokenAtCursor('5*km', 4);
@@ -70,6 +84,10 @@ void main() {
         // Lexer parses "1e10" as a single number token; 'e' is not an
         // identifier character in this context.
         expect(tokenAtCursor('1e10', 2), isNull);
+      });
+
+      test('cursor right after a semicolon', () {
+        expect(tokenAtCursor('ft;', 3), isNull);
       });
 
       test('empty string', () {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:unitary/core/domain/models/function.dart';
 import 'package:unitary/core/domain/models/unit.dart';
+import 'package:unitary/core/domain/models/unit_list.dart';
 import 'package:unitary/core/domain/models/unit_repository.dart';
 import 'package:unitary/core/domain/models/unit_repository_provider.dart';
 import 'package:unitary/features/browser/presentation/browser_screen.dart';
@@ -103,6 +104,21 @@ void main() {
       );
       await _pumpScreen(tester, repo);
       expect(find.text('foot = ft'), findsOneWidget);
+    });
+
+    testWidgets('unit list entry shows its name and definition', (
+      tester,
+    ) async {
+      final repo = UnitRepository();
+      repo.register(const PrimitiveUnit(id: 'm'));
+      repo.register(const DerivedUnit(id: 'ft', expression: '0.3048 m'));
+      repo.register(const DerivedUnit(id: 'in', expression: '1|12 ft'));
+      repo.registerUnitList(
+        UnitListAlias.fromDefinition('ftin', 'ft;in;1|8 in'),
+      );
+      await _pumpScreen(tester, repo);
+      expect(find.text('ftin'), findsOneWidget);
+      expect(find.text('ft;in;1|8 in'), findsOneWidget);
     });
   });
 

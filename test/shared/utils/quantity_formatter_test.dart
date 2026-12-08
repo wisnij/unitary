@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:unitary/core/domain/models/dimension.dart';
 import 'package:unitary/core/domain/models/quantity.dart';
+import 'package:unitary/core/domain/services/unit_list_breakdown.dart';
 import 'package:unitary/features/settings/models/user_settings.dart';
 import 'package:unitary/shared/utils/quantity_formatter.dart';
 
@@ -328,7 +329,7 @@ void main() {
     });
 
     test('words asterisk multiplication in definition expressions', () {
-      expect(formatSpeech('x * 9|5 + 32'), 'x times 9 over 5 + 32');
+      expect(formatSpeech('x * 9|5 + 32'), 'x times 9 over 5 plus 32');
     });
 
     test('words numeric division as "over"', () {
@@ -358,8 +359,39 @@ void main() {
       expect(formatSpeech('2e3 m'), '2e3 m');
     });
 
-    test('leaves signed exponent form not preceded by a digit unchanged', () {
-      expect(formatSpeech('e+3'), 'e+3');
+    test(
+      'does not treat a signed form not preceded by a digit as an exponent',
+      () {
+        expect(formatSpeech('e+3'), 'e plus 3');
+      },
+    );
+
+    test('words plus', () {
+      expect(formatSpeech('= 3 ft + 3 in'), 'equals 3 ft plus 3 in');
+    });
+
+    test('words a spaced minus and keeps a leading sign', () {
+      expect(formatSpeech('= -3 ft - 3 in'), 'equals -3 ft minus 3 in');
+    });
+
+    test('words a spaced minus in a parenthesized output unit', () {
+      expect(formatSpeech('= 2 (5ft - 1in)'), 'equals 2 (5ft minus 1in)');
+    });
+
+    test('does not word the plus of an exponent', () {
+      expect(
+        formatSpeech('1.5e+3 ft + 2 in'),
+        '1.5 times 10 to the 3 ft plus 2 in',
+      );
+    });
+
+    test('does not word the minus of an exponent', () {
+      expect(formatSpeech('2.0e-6 s'), '2.0 times 10 to the negative 6 s');
+    });
+
+    test('leaves an unspaced minus unchanged', () {
+      expect(formatSpeech('-3 ft'), '-3 ft');
+      expect(formatSpeech('s^-1'), 's to the power -1');
     });
 
     test('plain string passes through unchanged', () {
@@ -368,6 +400,155 @@ void main() {
 
     test('empty string is returned unchanged', () {
       expect(formatSpeech(''), '');
+    });
+  });
+
+  group('formatUnitListResult', () {
+    String fmt(
+      List<UnitListPart> parts,
+      List<String> members, {
+      bool negative = false,
+      int precision = 8,
+      Notation notation = Notation.automatic,
+    }) => formatUnitListResult(
+      UnitListBreakdown(negative: negative, rounded: false, parts: parts),
+      members,
+      precision: precision,
+      notation: notation,
+    );
+
+    test('plain result with a fractional last part', () {
+      expect(
+        fmt(
+          const [
+            UnitListPart(0, 3, isWhole: true),
+            UnitListPart(1, 3, isWhole: true),
+            UnitListPart(2, 2.96062992126, isWhole: false),
+          ],
+          ['ft', 'in', '1|8in'],
+        ),
+        '= 3 ft + 3 in + 2.9606299 × 1|8in',
+      );
+    });
+
+    test('whole count less than the denominator is folded', () {
+      expect(
+        fmt(
+          const [
+            UnitListPart(0, 3, isWhole: true),
+            UnitListPart(1, 3, isWhole: true),
+            UnitListPart(2, 2, isWhole: true),
+            UnitListPart(2, 0.96062992126, isWhole: false),
+          ],
+          ['ft', 'in', '1|8in'],
+        ),
+        '= 3 ft + 3 in + 2|8in + 0.96062992 × 1|8in',
+      );
+    });
+
+    test('folding keeps the member spacing', () {
+      expect(
+        fmt(const [UnitListPart(0, 3, isWhole: true)], ['1|8 in']),
+        '= 3|8 in',
+      );
+    });
+
+    test('count of 1 on a 1| member', () {
+      expect(
+        fmt(const [UnitListPart(0, 1, isWhole: true)], ['1|2 tsp']),
+        '= 1|2 tsp',
+      );
+    });
+
+    test('count equal to the denominator is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 2, isWhole: true)], ['1|2 cup']),
+        '= 2 × 1|2 cup',
+      );
+    });
+
+    test('count greater than the denominator is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 3, isWhole: true)], ['1|2 cup']),
+        '= 3 × 1|2 cup',
+      );
+    });
+
+    test('numerator other than 1 is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 2, isWhole: true)], ['3|4 cup']),
+        '= 2 × 3|4 cup',
+      );
+    });
+
+    test('a leading digit member gets the × operator', () {
+      expect(
+        fmt(const [UnitListPart(0, 3, isWhole: true)], ['1 ft']),
+        '= 3 × 1 ft',
+      );
+    });
+
+    test('a member containing + or - is parenthesized', () {
+      expect(
+        fmt(const [UnitListPart(0, 2, isWhole: true)], ['ft + in']),
+        '= 2 (ft + in)',
+      );
+    });
+
+    test('negative result applies the sign to every part', () {
+      expect(
+        fmt(
+          const [
+            UnitListPart(0, 3, isWhole: true),
+            UnitListPart(1, 3.37007874, isWhole: false),
+          ],
+          ['ft', 'in'],
+          negative: true,
+        ),
+        '= -3 ft - 3.3700787 in',
+      );
+    });
+
+    test('zero result', () {
+      expect(
+        fmt(const [UnitListPart(1, 0, isWhole: true)], ['ft', 'in']),
+        '= 0 in',
+      );
+    });
+
+    test('counts follow the precision', () {
+      expect(
+        fmt(
+          const [
+            UnitListPart(0, 12, isWhole: true),
+            UnitListPart(1, 4.8, isWhole: false),
+          ],
+          ['ft', 'in'],
+          precision: 2,
+        ),
+        '= 12 ft + 4.8 in',
+      );
+    });
+
+    test('counts follow the notation', () {
+      expect(
+        fmt(
+          const [UnitListPart(0, 3, isWhole: true)],
+          ['ft'],
+          precision: 2,
+          notation: Notation.scientific,
+        ),
+        '= 3.00e+0 ft',
+      );
+    });
+  });
+
+  group('formatUnitListRoundingNote', () {
+    test('names the last member', () {
+      expect(
+        formatUnitListRoundingNote('1|8in'),
+        'rounded down to nearest 1|8in',
+      );
     });
   });
 }

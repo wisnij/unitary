@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import '../errors.dart';
 import '../models/unit.dart';
+import '../models/unit_list.dart';
 import '../models/unit_repository.dart';
 import 'ast.dart';
+import 'lexer.dart';
 import 'token.dart';
 
 /// Recursive descent parser that builds an AST from a token list.
@@ -37,6 +39,15 @@ class Parser {
   /// Parses the token list as an expression and returns the root
   /// [ExpressionNode].
   ExpressionNode parseExpression() {
+    for (final token in _tokens) {
+      if (token.type == TokenType.semicolon) {
+        throw ParseException(
+          'Unit lists are only allowed as a conversion target',
+          line: token.line,
+          column: token.column,
+        );
+      }
+    }
     final node = _expression();
     if (!_isAtEnd()) {
       final token = _peek();
@@ -49,21 +60,48 @@ class Parser {
     return node;
   }
 
-  /// Parses the token list, returning a [FunctionNameNode] when the tokens
-  /// represent a bare known-function name (optionally preceded by `~` and/or
-  /// followed by `(`); otherwise delegates to [parseExpression].
+  /// Parses the token list as a query: a unit list, a bare function, unit,
+  /// or prefix name, or an expression.
   ///
-  /// If no repository is present, all inputs are delegated to
-  /// [parseExpression].
+  /// Returns a [UnitListNode] when the tokens contain a `;`, or are a lone
+  /// unit list alias name optionally followed by `;` or `;;`.  Returns a
+  /// [FunctionNameNode] when the tokens represent a bare known-function name
+  /// (optionally preceded by `~` and/or followed by `(`), and a
+  /// [DefinitionRequestNode] for a bare unit, prefix+unit, or prefix name.
+  /// Otherwise delegates to [parseExpression].
+  ///
+  /// If no repository is present, unit list aliases and bare names are not
+  /// recognized: a token stream containing `;` is still parsed as a unit
+  /// list, and all other inputs are delegated to [parseExpression].
   ///
   /// ```
-  /// query = INVERSE? FUNCTION_NAME LPAR? / expression
+  /// query      = unitList / INVERSE? FUNCTION_NAME LPAR? / expression
+  /// unitList   = UNIT_LIST_ALIAS terminator?
+  ///            / member ( SEMICOLON member )* terminator
+  ///            / member ( SEMICOLON member )+
+  /// terminator = SEMICOLON / SEMICOLON SEMICOLON
+  /// member     = expression
   /// ```
   ASTNode parseQuery() {
+    if (_tokens.any((t) => t.type == TokenType.semicolon)) {
+      return _unitList();
+    }
+
     if (_repo != null) {
       final significant = _tokens
           .where((t) => t.type != TokenType.eof)
           .toList();
+
+      // Bare unit list alias name.  Checked first, by the identifier's exact
+      // text, so that alias names win over prefix splitting (`ftin` would
+      // otherwise be femto + tin) and trailing-digit exponents (`ftin2`).
+      if (significant.length == 1 &&
+          significant[0].type == TokenType.identifier) {
+        final alias = _repo.findUnitList(significant[0].literal as String);
+        if (alias != null) {
+          return _aliasList(alias, UnitListMode.plain);
+        }
+      }
 
       // Bare function name: exactly one identifier that is a known function,
       // optionally followed by a single LPAR (e.g. auto-completed "tempC(").
@@ -108,6 +146,144 @@ class Parser {
     }
 
     return parseExpression();
+  }
+
+  // -- Unit lists --
+
+  /// Parses the whole token list as a unit list.  The tokens contain at
+  /// least one `;`.
+  UnitListNode _unitList() {
+    // Split the significant tokens into segments at each semicolon.
+    // Segment i (other than the last) is followed by semicolons[i].
+    final segments = <List<Token>>[[]];
+    final semicolons = <Token>[];
+    for (final token in _tokens) {
+      if (token.type == TokenType.eof) {
+        break;
+      }
+      if (token.type == TokenType.semicolon) {
+        semicolons.add(token);
+        segments.add([]);
+      } else {
+        segments.last.add(token);
+      }
+    }
+
+    // Trailing empty segments form the terminator.  The first segment is
+    // never part of it, so `;` alone reports an empty member.
+    var trailing = 0;
+    while (trailing < segments.length - 1 &&
+        segments[segments.length - 1 - trailing].isEmpty) {
+      trailing++;
+    }
+    final memberCount = segments.length - trailing;
+    if (trailing > 2) {
+      final extra = semicolons[memberCount + 1];
+      throw ParseException(
+        'Too many trailing semicolons: a unit list ends with at most two',
+        line: extra.line,
+        column: extra.column,
+      );
+    }
+    final mode = switch (trailing) {
+      0 => UnitListMode.plain,
+      1 => UnitListMode.repeatLast,
+      _ => UnitListMode.roundDown,
+    };
+
+    for (var i = 0; i < memberCount; i++) {
+      if (segments[i].isEmpty) {
+        final semicolon = semicolons[i];
+        throw ParseException(
+          'Empty unit list member',
+          line: semicolon.line,
+          column: semicolon.column,
+        );
+      }
+    }
+
+    // A lone alias with a terminator: `ftin;` or `ftin;;`.
+    if (memberCount == 1 &&
+        segments[0].length == 1 &&
+        segments[0][0].type == TokenType.identifier) {
+      final alias = _repo?.findUnitList(segments[0][0].literal as String);
+      if (alias != null) {
+        return _aliasList(alias, mode);
+      }
+    }
+
+    final members = <UnitListMember>[];
+    for (var i = 0; i < memberCount; i++) {
+      final end = i < semicolons.length ? semicolons[i] : _tokens.last;
+      members.add(_member(segments[i], end));
+    }
+    return UnitListNode(members, mode: mode);
+  }
+
+  /// Parses one unit list member from its [tokens].  [end] is the token
+  /// that follows the member (a semicolon or EOF), used to position the
+  /// member's own end of input.
+  UnitListMember _member(List<Token> tokens, Token end) {
+    final first = tokens.first;
+    final isBareFunctionName =
+        (tokens.length == 1 &&
+            first.type == TokenType.identifier &&
+            _repo?.findFunction(first.literal as String) != null) ||
+        (tokens.length == 2 &&
+            first.type == TokenType.inverse &&
+            tokens[1].type == TokenType.identifier &&
+            _repo?.findFunction(tokens[1].literal as String) != null);
+    if (isBareFunctionName) {
+      final name = tokens.last.literal as String;
+      throw ParseException(
+        'Function name "$name" is not a valid unit list member; '
+        'call it with an argument, as in $name(1)',
+        line: first.line,
+        column: first.column,
+      );
+    }
+
+    final memberTokens = [
+      ...tokens,
+      Token(
+        TokenType.eof,
+        '',
+        null,
+        end.line,
+        end.column,
+        offset: end.offset,
+      ),
+    ];
+    final expression = Parser(memberTokens, repo: _repo).parseExpression();
+    return UnitListMember(_sourceText(tokens), expression);
+  }
+
+  /// Reconstructs the source text spanned by [tokens], from the start of the
+  /// first to the end of the last.  The lexer skips only whitespace between
+  /// tokens, so each gap is written as the same number of spaces.
+  static String _sourceText(List<Token> tokens) {
+    final buffer = StringBuffer(tokens.first.lexeme);
+    for (var i = 1; i < tokens.length; i++) {
+      final previous = tokens[i - 1];
+      final gap = tokens[i].offset - (previous.offset + previous.lexeme.length);
+      buffer
+        ..write(' ' * gap)
+        ..write(tokens[i].lexeme);
+    }
+    return buffer.toString();
+  }
+
+  /// Builds the unit list for [alias] with the given [mode], parsing each of
+  /// the alias's member texts as an expression.
+  UnitListNode _aliasList(UnitListAlias alias, UnitListMode mode) {
+    final members = [
+      for (final text in alias.members)
+        UnitListMember(
+          text,
+          Parser(Lexer(text).scanTokens(), repo: _repo).parseExpression(),
+        ),
+    ];
+    return UnitListNode(members, mode: mode, aliasName: alias.id);
   }
 
   // -- Grammar rules (lowest to highest precedence) --
@@ -319,6 +495,17 @@ class Parser {
   ExpressionNode _identifierOrFunction() {
     final token = _advance();
     final name = token.literal as String;
+
+    // A unit list alias name is matched exactly, before the log-base,
+    // function, and trailing-digit handling below, so that `ftin2` is the
+    // alias rather than `ftin^2`.
+    if (_repo?.findUnitList(name) != null) {
+      throw ParseException(
+        'Unit list "$name" can only be used alone as a conversion target',
+        line: token.line,
+        column: token.column,
+      );
+    }
 
     // logB(x) shorthand: log followed by an integer suffix ≥ 2 means log-base-B.
     // Must be checked before the function-registry lookup (to avoid treating

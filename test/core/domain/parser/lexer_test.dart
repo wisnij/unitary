@@ -492,7 +492,13 @@ void main() {
     });
 
     test('excluded char terminates identifier: semicolon', () {
-      expect(() => lex('x;y'), throwsA(isA<LexException>()));
+      final tokens = lex('x;y');
+      expect(types(tokens), [
+        TokenType.identifier,
+        TokenType.semicolon,
+        TokenType.identifier,
+      ]);
+      expect(literals(tokens), ['x', null, 'y']);
     });
 
     test('trailing period: end of input is a lex error', () {
@@ -789,6 +795,38 @@ void main() {
         TokenType.number,
         TokenType.rightParen,
       ]);
+    });
+  });
+
+  group('Lexer: SEMICOLON token', () {
+    test('unit list members are separated by semicolon tokens', () {
+      final tokens = lex('ft;in');
+      expect(types(tokens), [
+        TokenType.identifier,
+        TokenType.semicolon,
+        TokenType.identifier,
+      ]);
+      expect(tokens[1].lexeme, ';');
+      expect(tokens[1].column, 3);
+      expect(tokens[2].column, 4);
+    });
+
+    test('adjacent semicolons are separate tokens', () {
+      final tokens = lex('in;;');
+      expect(types(tokens), [
+        TokenType.identifier,
+        TokenType.semicolon,
+        TokenType.semicolon,
+      ]);
+      expect(tokens[1].column, 3);
+      expect(tokens[2].column, 4);
+      expect(tokens.last.type, TokenType.eof);
+    });
+
+    test('semicolon terminates an identifier with trailing digits', () {
+      final tokens = lex('ftin2;');
+      expect(types(tokens), [TokenType.identifier, TokenType.semicolon]);
+      expect(tokens[0].literal, 'ftin2');
     });
   });
 }

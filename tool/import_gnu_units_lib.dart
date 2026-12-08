@@ -18,7 +18,7 @@ class GnuEntry {
   final String id;
 
   /// Entry type: 'primitive', 'derived', 'alias', 'prefix', 'piecewise',
-  /// 'defined_function', 'function_alias', or 'unsupported'.
+  /// 'defined_function', 'function_alias', 'unit_list', or 'unsupported'.
   final String type;
 
   /// The expression text for the unit definition.
@@ -133,10 +133,18 @@ List<GnuEntry> parseGnuUnitsFile(
   );
   final firstPassIds = _collectIds(logicalLines);
   final firstPassPrefixIds = _collectPrefixIds(logicalLines);
+  final unitListIds = {
+    for (final line in logicalLines)
+      if (line.text.startsWith('$_unitListDirective ')) line.text.split(' ')[1],
+  };
 
   // Second pass: classify entries.
   final entries = <GnuEntry>[];
   for (final logical in logicalLines) {
+    if (logical.text.startsWith(_unitListDirective)) {
+      entries.add(_parseUnitList(logical, unitListIds));
+      continue;
+    }
     final entry = _classifyLine(
       logical.text,
       logical.filename,
@@ -150,6 +158,63 @@ List<GnuEntry> parseGnuUnitsFile(
   }
 
   return entries;
+}
+
+/// The directive that defines a unit list alias.
+const _unitListDirective = '!unitlist';
+
+/// Parses a `!unitlist <name> <definition>` line into a `unit_list` entry.
+///
+/// Whitespace around each `;` is removed from the definition, so a
+/// definition continued onto a second line reads the same as one written on
+/// a single line.  Throws [FormatException] for a definition with no `;`,
+/// one ending in `;`, an empty member, or a member that names a unit list
+/// in [unitListIds].
+GnuEntry _parseUnitList(_LogicalLine line, Set<String> unitListIds) {
+  final location = '${line.filename}:${line.lineNumber}';
+  final parts = line.text.split(' ');
+  if (parts.length < 3) {
+    throw FormatException(
+      '$location: $_unitListDirective needs a name and a definition',
+    );
+  }
+  final id = parts[1];
+  final definition = parts
+      .sublist(2)
+      .join(' ')
+      .replaceAll(RegExp(r'\s*;\s*'), ';');
+
+  String? problem;
+  final members = definition.split(';');
+  if (members.length < 2) {
+    problem = 'has no ";"';
+  } else if (definition.endsWith(';')) {
+    problem = 'ends with ";"';
+  } else if (members.any((m) => m.trim().isEmpty)) {
+    problem = 'has an empty member';
+  } else {
+    final nested = members.map((m) => m.trim()).where(unitListIds.contains);
+    if (nested.isNotEmpty) {
+      problem = 'refers to unit list "${nested.first}"';
+    }
+  }
+  if (problem != null) {
+    throw FormatException(
+      '$location: unit list "$id" definition "$definition" $problem',
+    );
+  }
+
+  return GnuEntry(
+    id: id,
+    type: 'unit_list',
+    definition: definition,
+    gnuUnitsSource: line.text,
+    filename: line.filename,
+    lineNumber: line.lineNumber,
+    isDimensionless: false,
+    target: null,
+    reason: null,
+  );
 }
 
 /// Represents a single logical (continuation-joined) line with metadata.
@@ -306,7 +371,19 @@ List<_LogicalLine> _joinContinuations(
               }
             }
           }
-        // Non-definition directives: !set, !message, !prompt, !include, etc.
+        case _unitListDirective:
+          // Unit list alias definitions are kept as logical lines and parsed
+          // in the second pass, inside active blocks only.
+          if (isActive()) {
+            result.add(
+              _LogicalLine(
+                text: text,
+                lineNumber: startLine,
+                filename: filename,
+              ),
+            );
+          }
+        // Non-definition directives: !set, !message, !prompt, etc.
         // These produce no entries.
         default:
           break;
@@ -357,7 +434,10 @@ Set<String> _collectIds(List<_LogicalLine> logicalLines) {
     final nameToken = spaceIdx >= 0 ? text.substring(0, spaceIdx) : text;
     // Skip prefix entries (name ends with '-'); their stripped symbol must
     // not be used as an alias target to avoid cross-namespace collisions.
-    if (nameToken.isEmpty || nameToken.endsWith('-')) {
+    // Skip directives (`!unitlist`), which are not unit names.
+    if (nameToken.isEmpty ||
+        nameToken.endsWith('-') ||
+        nameToken.startsWith('!')) {
       continue;
     }
     ids.add(nameToken);
@@ -379,7 +459,9 @@ Set<String> _collectPrefixIds(List<_LogicalLine> logicalLines) {
     }
     final spaceIdx = text.indexOf(RegExp(r'\s'));
     final nameToken = spaceIdx >= 0 ? text.substring(0, spaceIdx) : text;
-    if (nameToken.length <= 1 || !nameToken.endsWith('-')) {
+    if (nameToken.length <= 1 ||
+        !nameToken.endsWith('-') ||
+        nameToken.startsWith('!')) {
       continue;
     }
     ids.add(nameToken.substring(0, nameToken.length - 1));
@@ -760,8 +842,8 @@ GnuEntry? _classifyLine(
   );
 }
 
-/// Converts a list of parsed GNU Units entries into a JSON map with three
-/// sections: `'units'`, `'prefixes'`, and `'unsupported'`.
+/// Converts a list of parsed GNU Units entries into a JSON map with four
+/// sections: `'units'`, `'prefixes'`, `'unitLists'`, and `'unsupported'`.
 ///
 /// Only importer-owned fields are included: `type`, `gnuUnitsSource`,
 /// `source`, `definition` (for non-unsupported entries), `isDimensionless`
@@ -774,6 +856,7 @@ Map<String, dynamic> entriesToJson(
 }) {
   final units = <String, dynamic>{};
   final prefixes = <String, dynamic>{};
+  final unitLists = <String, dynamic>{};
   final unsupported = <String, dynamic>{};
 
   for (final entry in entries) {
@@ -835,6 +918,8 @@ Map<String, dynamic> entriesToJson(
     final isPrefix = entry.isPrefix || entry.type == 'prefix';
     if (isPrefix) {
       prefixes[entry.id] = map;
+    } else if (entry.type == 'unit_list') {
+      unitLists[entry.id] = map;
     } else if (entry.type == 'unsupported') {
       unsupported[entry.id] = map;
     } else {
@@ -842,5 +927,10 @@ Map<String, dynamic> entriesToJson(
     }
   }
 
-  return {'units': units, 'prefixes': prefixes, 'unsupported': unsupported};
+  return {
+    'units': units,
+    'prefixes': prefixes,
+    'unitLists': unitLists,
+    'unsupported': unsupported,
+  };
 }

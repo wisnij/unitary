@@ -168,9 +168,13 @@ member in order:
   whole-number count, and any value left over SHALL be discarded.
 
 **Zero tolerance.**  The tolerance SHALL be `T = |input| × 10^(−precision)`,
-in base units.  A count that is within `T` of a whole number, measured in
-base units, SHALL snap to that whole number, in either direction.  A remaining
-value no larger than `T` SHALL count as zero, and the breakdown SHALL stop.
+in base units.  A whole-number count that is within `T` of a whole number,
+measured in base units, SHALL snap to that whole number, in either direction.
+A remaining value no larger than `T` SHALL count as zero, and the breakdown
+SHALL stop.  The fractional count on the last member SHALL NOT be snapped
+with `T`; it SHALL be marked as a whole number only when it is within
+`|count| × 10^(−precision)` of one, so that it would display as a whole
+number at the current precision.
 The implementation SHALL carry a docstring explaining why the tolerance is
 relative to the whole input rather than to each part's display: a per-part
 rule would discard visible remainders at low precision.
@@ -250,6 +254,18 @@ check as `Quantity` division, so a member whose value is zero raises
 - **WHEN** `12.04 ft` is broken down over `ft`, `in` in plain mode at
   precision 2
 - **THEN** the only part is 12 on `ft`
+
+#### Scenario: Last fractional count is not rounded by the tolerance
+
+- **WHEN** `12.4 ft` is broken down over `ft`, `in` in plain mode at
+  precision 2
+- **THEN** the count on `in` is about 4.8, not 5
+
+#### Scenario: Last count that displays as whole is marked whole
+
+- **WHEN** `0.25 in` is broken down over `in`, `1|8in` in plain mode at
+  precision 8
+- **THEN** the only part is 2 (whole) on `1|8in`
 
 #### Scenario: Zero input gives zero of the last member
 

@@ -1105,6 +1105,86 @@ void main() {
     );
   });
 
+  group('unit list codegen', () {
+    Map<String, dynamic> makeUnitListJson(Map<String, dynamic> unitLists) => {
+      'units': <String, dynamic>{
+        'hour': <String, dynamic>{'type': 'primitive', 'definition': '!'},
+      },
+      'prefixes': <String, dynamic>{},
+      'unitLists': unitLists,
+      'unsupported': <String, dynamic>{},
+    };
+
+    Map<String, dynamic> unitList(String definition, {String? description}) =>
+        <String, dynamic>{
+          'type': 'unit_list',
+          'definition': definition,
+          'gnuUnitsSource': '!unitlist x $definition',
+          'source': {'file': 'defs.units', 'line': 1},
+          'description': ?description,
+        };
+
+    test('generates registerUnitLists with one alias per entry', () {
+      final code = generateDartCode(
+        makeUnitListJson({'hms': unitList('hr;min;sec')}),
+      );
+      final body = _extractFunctionBody(code, 'registerUnitLists');
+      expect(body, contains('repo.registerUnitList('));
+      expect(body, contains('UnitListAlias('));
+      expect(body, contains("id: 'hms'"));
+      expect(body, contains("definition: 'hr;min;sec'"));
+      expect(body, contains("members: ['hr', 'min', 'sec']"));
+      expect(code, contains("import '../models/unit_list.dart';"));
+    });
+
+    test('members keep their internal spaces', () {
+      final code = generateDartCode(
+        makeUnitListJson({'ftin': unitList('ft;in;1|8 in')}),
+      );
+      expect(code, contains("members: ['ft', 'in', '1|8 in']"));
+    });
+
+    test('description is emitted when present', () {
+      final code = generateDartCode(
+        makeUnitListJson({
+          'hms': unitList('hr;min;sec', description: 'hours, minutes, seconds'),
+        }),
+      );
+      expect(code, contains("description: 'hours, minutes, seconds'"));
+    });
+
+    test('description is omitted when absent', () {
+      final code = generateDartCode(
+        makeUnitListJson({'hms': unitList('hr;min;sec')}),
+      );
+      final body = _extractFunctionBody(code, 'registerUnitLists');
+      expect(body, isNot(contains('description:')));
+    });
+
+    test('unit list entries are not unit registrations', () {
+      final code = generateDartCode(
+        makeUnitListJson({'hms': unitList('hr;min;sec')}),
+      );
+      final units = _extractFunctionBody(code, '_registerUnits');
+      expect(units, isNot(contains("'hms'")));
+      expect(units, contains("'hour'"));
+    });
+
+    test('registerUnitLists is emitted even with no entries', () {
+      final code = generateDartCode(makeUnitListJson({}));
+      expect(code, contains('void registerUnitLists(UnitRepository repo) {'));
+      expect(code, isNot(contains("import '../models/unit_list.dart';")));
+    });
+
+    test('a missing unitLists section is treated as empty', () {
+      final code = generateDartCode(<String, dynamic>{
+        'units': <String, dynamic>{},
+        'prefixes': <String, dynamic>{},
+      });
+      expect(code, contains('void registerUnitLists(UnitRepository repo) {'));
+    });
+  });
+
   group('dimensionLabels codegen', () {
     test('emits dimensionLabels const map when dimensions key present', () {
       final json = {

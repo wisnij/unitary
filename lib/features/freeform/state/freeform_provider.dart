@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/errors.dart';
 import '../../../core/domain/models/quantity.dart';
 import '../../../core/domain/models/unit.dart';
+import '../../../core/domain/models/unit_list.dart';
 import '../../../core/domain/parser/ast.dart';
 import '../../../core/domain/parser/expression_parser.dart';
+import '../../../core/domain/services/unit_list_breakdown.dart';
 import '../../../shared/utils/quantity_formatter.dart';
 import '../../settings/state/settings_provider.dart';
 import '../data/idle_examples.dart';
@@ -57,6 +59,9 @@ class FreeformNotifier extends Notifier<EvaluationResult> {
   /// - Input is [FunctionNameNode] (inverse) + empty output → show inverse expr.
   /// - Expression input + [FunctionNameNode] (forward) output → apply inverse.
   /// - Expression input + [FunctionNameNode] (inverse) output → error.
+  /// - Input is a plain unit list alias ([UnitListNode]) + empty output →
+  ///   show the alias's definition; any other [UnitListNode] input → error.
+  /// - Expression input + [UnitListNode] output → unit list breakdown.
   /// - Expression input + empty or expression output → existing paths.
   void evaluate(String input, String output) {
     if (input.trim().isEmpty) {
@@ -73,6 +78,25 @@ class FreeformNotifier extends Notifier<EvaluationResult> {
       final outputNode = output.trim().isEmpty
           ? null
           : parser.parseQuery(output);
+
+      // Unit list in input field (only reachable with empty output, since
+      // parseExpression rejects semicolons and alias names).
+      if (inputNode is UnitListNode) {
+        state = _handleUnitListInput(parser, inputNode);
+        _recordHistory(input, output);
+        return;
+      }
+
+      // Unit list in output field.
+      if (outputNode is UnitListNode) {
+        state = _handleUnitListOutput(
+          parser,
+          inputNode as ExpressionNode,
+          outputNode,
+        );
+        _recordHistory(input, output);
+        return;
+      }
 
       // Function name in input field with empty output.
       if (inputNode is FunctionNameNode && outputNode == null) {
@@ -149,10 +173,63 @@ class FreeformNotifier extends Notifier<EvaluationResult> {
         formattedResult.replaceFirst('= ', ''),
       FunctionConversionResult(:final functionName, :final formattedValue) =>
         '$functionName($formattedValue)',
+      UnitListConversionResult(:final formattedResult) =>
+        formattedResult.replaceFirst('= ', ''),
       FunctionDefinitionResult() => '',
+      UnitListDefinitionResult() => '',
       EvaluationIdle() => '',
       EvaluationError() => '',
     };
+  }
+
+  EvaluationResult _handleUnitListInput(
+    ExpressionParser parser,
+    UnitListNode node,
+  ) {
+    final alias = node.aliasName == null
+        ? null
+        : parser.repo.findUnitList(node.aliasName!);
+    if (alias == null || node.mode != UnitListMode.plain) {
+      return const EvaluationError(
+        message: 'Unit lists are only allowed as a conversion target',
+      );
+    }
+    return UnitListDefinitionResult(
+      label: '${alias.id} =',
+      definition: alias.definition,
+    );
+  }
+
+  EvaluationResult _handleUnitListOutput(
+    ExpressionParser parser,
+    ExpressionNode inputNode,
+    UnitListNode outputNode,
+  ) {
+    final settings = ref.read(settingsProvider);
+    final inputQty = parser.evaluateNode(inputNode);
+    final members = [
+      for (final member in outputNode.members)
+        (text: member.text, value: parser.evaluateNode(member.expression)),
+    ];
+    final breakdown = breakDownUnitList(
+      input: inputQty,
+      members: members,
+      mode: outputNode.mode,
+      precision: settings.precision,
+      dimensionlessIds: parser.repo.dimensionlessIds,
+    );
+    final memberTexts = [for (final m in members) m.text];
+    return UnitListConversionResult(
+      formattedResult: formatUnitListResult(
+        breakdown,
+        memberTexts,
+        precision: settings.precision,
+        notation: settings.notation,
+      ),
+      roundingNote: breakdown.rounded
+          ? formatUnitListRoundingNote(memberTexts.last)
+          : null,
+    );
   }
 
   EvaluationResult _handleFunctionNameInput(
@@ -383,20 +460,10 @@ class FreeformNotifier extends Notifier<EvaluationResult> {
     ExpressionParser parser,
     Quantity inputQty,
     Quantity outputQty,
-  ) {
-    if (inputQty.isConformableWith(outputQty)) {
-      return true;
-    }
-    final dimensionlessIds = parser.repo.dimensionlessIds;
-    if (dimensionlessIds.isEmpty) {
-      return false;
-    }
-    final strippedInput = inputQty.dimension.removeDimensions(dimensionlessIds);
-    final strippedOutput = outputQty.dimension.removeDimensions(
-      dimensionlessIds,
-    );
-    return strippedInput.isConformableWith(strippedOutput);
-  }
+  ) => inputQty.dimension.isConformableIgnoring(
+    outputQty.dimension,
+    parser.repo.dimensionlessIds,
+  );
 
   /// Resets to idle state.
   void clear() {

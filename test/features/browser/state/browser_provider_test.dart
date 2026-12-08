@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unitary/core/domain/models/unit.dart';
+import 'package:unitary/core/domain/models/unit_list.dart';
 import 'package:unitary/core/domain/models/unit_repository.dart';
 import 'package:unitary/core/domain/models/unit_repository_provider.dart';
 import 'package:unitary/features/browser/state/browser_provider.dart';
@@ -186,6 +187,20 @@ void main() {
       // 's' has no label; its group header is the canonical representation only.
       expect(labels, contains('s'));
       expect(labels.where((l) => l.startsWith('s (')), isEmpty);
+    });
+
+    test('unit list alias is grouped by its first member dimension', () {
+      repo.registerUnitList(UnitListAlias.fromDefinition('ftkm', 'km;ft'));
+      repo.registerUnitList(UnitListAlias.fromDefinition('lbkg', 'lb;kg'));
+      final container = _makeContainer(repo);
+      final notifier = container.read(browserProvider.notifier);
+      notifier.expandAll();
+      final groups = {
+        for (final (label, entries) in notifier.visibleGroups())
+          label: entries.map((e) => e.name).toSet(),
+      };
+      expect(groups['Length (m)'], contains('ftkm'));
+      expect(groups['Mass (kg)'], contains('lbkg'));
     });
 
     test('unresolvable unit is excluded from dimension groups', () {

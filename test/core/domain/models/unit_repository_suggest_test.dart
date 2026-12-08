@@ -31,6 +31,33 @@ void main() {
       expect(names, contains('kilo'));
     });
 
+    test('returns unit list aliases with the unit list kind', () {
+      final unitLists = repo
+          .suggestCompletions('ftin')
+          .where((e) => e.entryKind == CompletionEntryKind.unitList)
+          .map((e) => e.name)
+          .toSet();
+      expect(unitLists, containsAll(['ftin', 'ftin16', 'ftin2']));
+    });
+
+    test('unit list aliases are primary IDs', () {
+      final ftin = repo
+          .suggestCompletions('ftin')
+          .firstWhere((e) => e.name == 'ftin');
+      expect(ftin.isPrimaryId, isTrue);
+    });
+
+    test('unit list aliases are ranked with the other prefix matches', () {
+      final names = repo.suggestCompletions('ftin').map((e) => e.name).toList();
+      expect(names.indexOf('ftin'), lessThan(names.indexOf('ftin16')));
+      expect(names.indexOf('ftin16'), lessThan(names.indexOf('ftin2')));
+    });
+
+    test('unit list aliases appear as infix matches', () {
+      final names = repo.suggestCompletions('vol').map((e) => e.name).toList();
+      expect(names, contains('usvol'));
+    });
+
     test('returns function primary IDs that start with prefix', () {
       final names = repo.suggestCompletions('temp').map((e) => e.name).toSet();
       expect(names, contains('tempC'));

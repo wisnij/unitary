@@ -9,6 +9,7 @@ import 'dimension.dart';
 import 'function.dart';
 import 'quantity.dart';
 import 'unit.dart';
+import 'unit_list.dart';
 
 /// Describes a unit or function whose dimension is conformable with a query.
 ///
@@ -87,6 +88,10 @@ class UnitRepository {
   /// Maps every function name (id + aliases) to its function.
   final Map<String, UnitaryFunction> _functionLookup = {};
 
+  /// Unit list aliases by name.  Unit list aliases have no aliases of their
+  /// own, so this map is both the registry and the lookup.
+  final Map<String, UnitListAlias> _unitLists = {};
+
   /// Lazy cache of successfully resolved quantities, keyed by [_cacheKey].
   ///
   /// An entry is absent until the unit has been resolved at least once
@@ -110,14 +115,15 @@ class UnitRepository {
   UnitRepository({Map<String, String>? dimensionLabels})
     : dimensionLabels = dimensionLabels ?? const {};
 
-  /// Creates a repository pre-loaded with the predefined unit set and all
-  /// built-in functions.
+  /// Creates a repository pre-loaded with the predefined unit set, all
+  /// built-in functions, and the predefined unit list aliases.
   factory UnitRepository.withPredefinedUnits() {
     final repo = UnitRepository(dimensionLabels: predefinedDimensionLabels);
     registerBuiltinFunctions(repo);
     registerPredefinedUnits(repo);
     registerPiecewiseFunctions(repo);
     registerDefinedFunctions(repo);
+    registerUnitLists(repo);
     return repo;
   }
 
@@ -143,6 +149,7 @@ class UnitRepository {
           "'${_functionLookup[name]!.id}'",
         );
       }
+      _checkNotUnitList('Unit', name);
       _unitLookup[name] = unit;
     }
   }
@@ -159,6 +166,7 @@ class UnitRepository {
           "(for prefix '${_prefixLookup[name]!.id}')",
         );
       }
+      _checkNotUnitList('Prefix', name);
       _prefixLookup[name] = prefix;
     }
   }
@@ -187,9 +195,55 @@ class UnitRepository {
           "'${_prefixLookup[name]!.id}'",
         );
       }
+      _checkNotUnitList('Function', name);
       _functionLookup[name] = f;
     }
   }
+
+  /// Throws [ArgumentError] if [name] is a registered unit list alias.
+  /// [kind] names what is being registered, for the message.
+  void _checkNotUnitList(String kind, String name) {
+    if (_unitLists.containsKey(name)) {
+      throw ArgumentError(
+        "$kind name '$name' conflicts with registered unit list '$name'",
+      );
+    }
+  }
+
+  /// Register a unit list alias.  Throws [ArgumentError] if its name is
+  /// already a unit, prefix, function, or unit list name or alias.
+  ///
+  /// The alias's members are not evaluated here; they are parsed and
+  /// evaluated when the alias is used.
+  void registerUnitList(UnitListAlias alias) {
+    final name = alias.id;
+    final String? conflict;
+    if (_unitLists.containsKey(name)) {
+      conflict = 'is already registered as a unit list';
+    } else if (_unitLookup.containsKey(name)) {
+      conflict = "conflicts with registered unit '${_unitLookup[name]!.id}'";
+    } else if (_prefixLookup.containsKey(name)) {
+      conflict =
+          "conflicts with registered prefix '${_prefixLookup[name]!.id}'";
+    } else if (_functionLookup.containsKey(name)) {
+      conflict =
+          "conflicts with registered function '${_functionLookup[name]!.id}'";
+    } else {
+      conflict = null;
+    }
+    if (conflict != null) {
+      throw ArgumentError("Unit list name '$name' $conflict");
+    }
+    _unitLists[name] = alias;
+  }
+
+  /// Look up a unit list alias by exact name.
+  ///
+  /// No prefix splitting, plural stripping, or case folding is performed.
+  UnitListAlias? findUnitList(String name) => _unitLists[name];
+
+  /// All registered unit list aliases.
+  Iterable<UnitListAlias> get allUnitLists => _unitLists.values;
 
   /// Look up a function by exact name.
   ///
@@ -407,7 +461,8 @@ class UnitRepository {
   }
 
   /// Returns the complete browsable catalog of all registered units, prefixes,
-  /// and functions, with each alias as its own [BrowseEntry].
+  /// functions, and unit list aliases, with each alias as its own
+  /// [BrowseEntry].
   ///
   /// The returned list is unsorted; callers are responsible for grouping and
   /// sorting.  Units whose dimension cannot be resolved have a null
@@ -536,6 +591,27 @@ class UnitRepository {
       }
     }
 
+    // Unit list aliases, grouped by the dimension of their first member.
+    for (final alias in _unitLists.values) {
+      Dimension? dimension;
+      try {
+        dimension = ExpressionParser(
+          repo: this,
+        ).evaluate(alias.members.first).dimension;
+      } catch (_) {
+        dimension = null;
+      }
+      results.add(
+        BrowseEntry(
+          name: alias.id,
+          primaryId: alias.id,
+          kind: BrowseEntryKind.unitList,
+          summaryLine: alias.definition,
+          dimension: dimension,
+        ),
+      );
+    }
+
     return results;
   }
 
@@ -611,8 +687,8 @@ class UnitRepository {
   }
 
   /// Returns a ranked list of identifier completions that contain [prefix]
-  /// (case-insensitive), drawn from all registered units, prefixes, and
-  /// functions.
+  /// (case-insensitive), drawn from all registered units, prefixes,
+  /// functions, and unit list aliases.
   ///
   /// Results are ordered in four tiers:
   /// 1. Prefix matches (name starts with [prefix]) — primary IDs first,
@@ -671,6 +747,9 @@ class UnitRepository {
         entry.value.id == entry.key,
         CompletionEntryKind.function,
       );
+    }
+    for (final name in _unitLists.keys) {
+      addEntry(name, true, CompletionEntryKind.unitList);
     }
 
     int cmp(CompletionEntry a, CompletionEntry b) =>

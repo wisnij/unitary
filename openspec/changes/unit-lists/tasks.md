@@ -70,4 +70,4 @@
 - [x] 10.1 Update `doc/architecture.md` (unit lists in the parser, repository, and pipeline sections) and the README's freeform feature tour with a unit-list example
 - [x] 10.2 Add a dated entry to `doc/design_progress.md`, recording the deviations from GNU Units and the deferred precision-limit warning
 - [x] 10.3 Run `flutter test --reporter failures-only` and `flutter analyze`, and fix any failures
-- [ ] 10.4 Ask the maintainer to try the ten-key panel (about 34 dp per key) on a real device
+- [x] 10.4 Ask the maintainer to try the ten-key panel (about 34 dp per key) on a real device

@@ -323,8 +323,8 @@ The exhaustive switches decide the rest:
   it.  Afterwards the completion area still shows the alias, as it does after
   a prefix.  The spoken label is `<name>, unit list`.
 - Key panel: `;` is the 10th and last key, with the spoken label "unit list
-  separator".  At 360 dp each key is about 34 dp wide; the maintainer will
-  judge this on a device.
+  separator".  At 360 dp each key is about 34 dp wide, about the width of a
+  key in the digit row of a phone keyboard; this was checked on a device.
 
 ### D11. `formatSpeech` speaks `+` as "plus" and a spaced `-` as "minus"
 

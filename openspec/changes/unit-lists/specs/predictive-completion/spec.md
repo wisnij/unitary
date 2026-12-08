@@ -15,7 +15,7 @@ noise.  If the expression cannot be lexed at all, no token is detected.
 
 #### Scenario: Cursor at end of a partial identifier
 - **WHEN** the expression text is `"5 kilo"` and the cursor is at offset 6 (after `kilo`)
-- **THEN** the detected token has prefix `"kilo"` and start=3
+- **THEN** the detected token has prefix `"kilo"` and start=2
 
 #### Scenario: Cursor at end of an identifier after a semicolon
 - **WHEN** the expression text is `"ft;inc"` and the cursor is at offset 6 (after `inc`)

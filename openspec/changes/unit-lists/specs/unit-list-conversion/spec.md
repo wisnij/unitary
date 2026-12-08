@@ -278,12 +278,15 @@ check as `Quantity` division, so a member whose value is zero raises
 The presentation layer SHALL format a breakdown, with the member texts, the
 user's precision, and the user's notation, into a single result string:
 
-- A whole-number count `k` on a member whose text starts with `1|` SHALL be
-  written as the member text with the leading `1` replaced by `k` (e.g.
-  `2|8in`).
+- A whole-number count `k` on a member whose text starts with `1|` followed
+  by a number `d` (the denominator) SHALL be written as the member text with
+  the leading `1` replaced by `k`, when `k` is less than `d` (e.g. `2|8in`).
+  The count is not folded when the result would be an improper fraction
+  (`k` ≥ `d`).
 - Any other whole-number count SHALL be written as the count formatted with
   `formatValue`, a space, and the member text passed through
-  `formatOutputUnit` (e.g. `3 ft`, `3 × 1 ft`, `2 × 3|4 cup`).
+  `formatOutputUnit` (e.g. `3 ft`, `3 × 1 ft`, `2 × 3|4 cup`,
+  `3 × 1|2 cup`).
 - A fractional count SHALL be written the same way (e.g. `2.9606299 × 1|8in`,
   `0.37007874 in`).
 - Parts SHALL be joined with ` + `.  When the breakdown is negative, the
@@ -325,6 +328,21 @@ When `rounded` is true, a separate note SHALL read
 
 - **WHEN** a whole count of 1 falls on the member `1|2 tsp`
 - **THEN** that part is written `1|2 tsp`
+
+#### Scenario: Count less than the denominator is folded
+
+- **WHEN** a whole count of 3 falls on the member `1|8in`
+- **THEN** that part is written `3|8in`
+
+#### Scenario: Count equal to the denominator is not folded
+
+- **WHEN** `evaluate("cup", "1|2 cup;")` is called
+- **THEN** the formatted result is `= 2 × 1|2 cup`
+
+#### Scenario: Count greater than the denominator is not folded
+
+- **WHEN** a whole count of 3 falls on the member `1|2 cup`
+- **THEN** that part is written `3 × 1|2 cup`
 
 #### Scenario: Negative result
 

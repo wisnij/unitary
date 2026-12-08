@@ -229,10 +229,14 @@ that turns a breakdown plus member texts into a display string.
 
 | Part | Rule | Example |
 |---|---|---|
-| whole count k, member text starts with `1\|` | replace the leading `1` with k | `2\|8in`, `1\|8 in` |
-| whole count k, any other member | `k` + space + `formatOutputUnit(text)` | `3 ft`, `3 × 1 ft`, `2 × 3\|4 cup` |
+| whole count k, member text is `1\|d ...` and k < d | replace the leading `1` with k | `2\|8in`, `1\|8 in` |
+| any other whole count k | `k` + space + `formatOutputUnit(text)` | `3 ft`, `3 × 1 ft`, `2 × 3\|4 cup`, `3 × 1\|2 cup` |
 | fractional count x | `x` + space + `formatOutputUnit(text)` | `2.9606299 × 1\|8in`, `0.37007874 in` |
 
+- A count is folded into a `1|d` member only when the result is a proper
+  fraction (k < d), so the output never shows an improper fraction such as
+  `3|2 cup`.  The denominator `d` is the number that follows `1|` in the
+  member text.
 - The operator is `×`, from `formatOutputUnit` (deviation: GNU writes `*`).
   `formatOutputUnit` also parenthesizes a member containing `+` or `-`.
 - Counts use `formatValue` with the user's precision and notation.

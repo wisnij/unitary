@@ -36,7 +36,8 @@ lines.
 - Unit list aliases appear in the unit browser (with a detail page) and in
   predictive completion for both freeform fields.
 - The freeform key panel gains a `;` key as its last key.
-- `formatSpeech` speaks `+` as "plus", so screen readers announce the sum.
+- `formatSpeech` speaks `+` as "plus" and a `-` with spaces on both sides as
+  "minus", so screen readers announce the parts of a sum.
 - The members of every unit list, typed or alias, must be conformable with
   the first member and with the input; the alias definitions are checked at
   import time and by a test sweep.
@@ -78,7 +79,8 @@ warning; GNU's `--show-factor` option.
 - `unit-browser`: the catalog includes unit list aliases.
 - `unit-entry-detail`: the detail page shows the type and definition of a
   unit list alias.
-- `quantity-formatter`: `formatSpeech` speaks `+` as "plus".
+- `quantity-formatter`: `formatSpeech` speaks `+` as "plus" and a spaced `-`
+  as "minus".
 - `result-announcements`: the unit-list states have spoken forms, including
   the rounding note.
 - `freeform-history`: the history captures the formatted unit-list result.

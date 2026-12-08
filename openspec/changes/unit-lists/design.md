@@ -319,11 +319,19 @@ The exhaustive switches decide the rest:
   separator".  At 360 dp each key is about 34 dp wide; the maintainer will
   judge this on a device.
 
-### D11. `formatSpeech` speaks `+` as "plus"
+### D11. `formatSpeech` speaks `+` as "plus" and a spaced `-` as "minus"
 
-`+` joins the parts of a sum, and screen readers skip it at the default
-punctuation level.  The word also helps existing strings that contain `+`,
-such as a parenthesized output unit `(5ft + 1in)`.
+`+` joins the parts of a sum, and ` - ` joins the parts of a negative sum
+(`-3 ft - 3 in`).  Screen readers skip both at the default punctuation level,
+so without the words a negative result would be heard as "minus 3 ft 3 in".
+The words also help existing strings that contain these operators, such as a
+parenthesized output unit `(5ft + 1in)` or `(5ft - 1in)`.
+
+Only a `-` with a space on both sides is worded.  A sign attached to a number
+(`-3`, `-1.5e+3`) is left alone: screen readers already read it as part of
+the number, and wording it would change how every existing negative result is
+announced.  An exponent's sign is handled by the exponent rewrite, which runs
+first, so `e-6` is still spoken as "to the negative 6".
 
 ## Risks / Trade-offs
 
@@ -336,8 +344,11 @@ such as a parenthesized output unit `(5ft + 1in)`.
 - [Under scientific or engineering notation, counts read `3e+0 ft`] → This
   follows the user's setting and matches how GNU formats every number with
   one format.  Revisit if it looks wrong in use.
-- [Negative results speak `-` as whatever the screen reader does with a
-  hyphen] → Only `+` gets a spoken word in this change.
+- [The leading sign of a negative result (`-3 ft`) is spoken as whatever the
+  screen reader does with a minus sign attached to a number] → Accepted.
+  Screen readers usually read it as part of the number, but this has not been
+  checked on a device.  The ` - ` separators are worded "minus" (D11), so the
+  structure of the sum is heard either way.
 - [Ten keys at 360 dp are narrower than 48 dp] → The maintainer will judge it
   on a device.  The existing keys are already narrower than 48 dp and were
   accepted.

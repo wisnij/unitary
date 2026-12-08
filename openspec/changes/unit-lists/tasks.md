@@ -27,8 +27,8 @@
 
 - [ ] 5.1 Write formatter tests: `1|` folding (including a count of 1, and no folding when the count is equal to or greater than the denominator: `2 × 1|2 cup`, `3 × 1|2 cup`), other numerators (`2 × 3|4 cup`), the `×` operator through `formatOutputUnit`, negative joining, the `= ` prefix, and the rounding note text
 - [ ] 5.2 Implement the unit-list formatting function in `quantity_formatter.dart`
-- [ ] 5.3 Write `formatSpeech` tests for `+` → "plus", and check that the `+` of an exponent (`1.5e+3`) is not spoken as "plus"
-- [ ] 5.4 Add `+` to the `formatSpeech` rewrites
+- [ ] 5.3 Write `formatSpeech` tests for `+` → "plus" and a spaced ` - ` → "minus" (`= -3 ft - 3 in` → `equals -3 ft minus 3 in`); check that the `+` and `-` of an exponent (`1.5e+3`, `2.0e-6`) are not worded, and that a sign attached to a number (`-3`, `-1.5e+3`) is left unchanged
+- [ ] 5.4 Add `+` and the spaced ` - ` to the `formatSpeech` rewrites, and update its doc comment
 
 ## 6. Freeform states and evaluation
 

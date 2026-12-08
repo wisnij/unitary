@@ -20,6 +20,11 @@ transformations, leaving all other content (including unit names) unchanged:
 - `+` SHALL be spoken as "plus" (it joins the parts of a unit list result,
   e.g. `3 ft + 3 in`, and appears in definition expressions; default
   screen-reader punctuation verbosity skips it)
+- `-` with a space on both sides SHALL be spoken as "minus" (it joins the
+  parts of a negative unit list result, e.g. `-3 ft - 3 in`, and appears in
+  output units such as `(5ft - 1in)`; default screen-reader punctuation
+  verbosity skips a lone hyphen).  Any other `-`, such as a sign attached to
+  a number (`-3`), SHALL be left unchanged.
 - An exponent suffix in the signed form emitted by the value formatters — a
   digit immediately followed by `e`, a `+` or `-` sign, and digits (e.g.
   `1.5e+3`) — SHALL be spoken as "times 10 to the N" for positive exponents
@@ -39,6 +44,16 @@ unchanged.
 
 - **WHEN** `formatSpeech` is applied to `= 3 ft + 3 in`
 - **THEN** the result is `equals 3 ft plus 3 in`
+
+#### Scenario: Spaced minus worded and leading sign kept
+
+- **WHEN** `formatSpeech` is applied to `= -3 ft - 3 in`
+- **THEN** the result is `equals -3 ft minus 3 in`
+
+#### Scenario: Minus sign on a mantissa is not worded
+
+- **WHEN** `formatSpeech` is applied to `-1.5e+3 m`
+- **THEN** the result is `-1.5 times 10 to the 3 m`
 
 #### Scenario: Positive exponent spoken
 

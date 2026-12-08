@@ -264,11 +264,17 @@ Two new `EvaluationResult` subtypes:
 | expression | `UnitListNode` | breakdown, then `UnitListConversionResult` |
 | `FunctionNameNode` or `DefinitionRequestNode` | `UnitListNode` | not possible: the input is parsed with `parseExpression` when the output is non-empty |
 
-Rendering: the rounding note uses the reciprocal notice style (an
-`info_outline` icon and 14 sp text, both in the theme's tertiary colour),
-above the result line.  The result line uses the `ConversionSuccess` primary
-style, with no reciprocal line.  The tertiary pairing is already covered by
-the contrast test.
+Rendering: the rounding note is shown above the result line by a new shared
+`ResultNotice` widget, which the reciprocal conversion notice also uses.
+`ResultNotice` takes only the text and applies the notice style itself (an
+`info_outline` icon at 16 and 14 sp text, both in the theme's tertiary
+colour), so the two notices share one implementation rather than two copies
+of the same style, and any later notice gets the same style.  The text wraps
+instead of overflowing, since a rounding note carries a member's text and can
+be long.  The reciprocal notice is short and does not wrap, so its appearance
+does not change.  The result line uses the `ConversionSuccess` primary style,
+with no reciprocal line.  The tertiary pairing is already covered by the
+contrast test.
 
 The exhaustive switches decide the rest:
 

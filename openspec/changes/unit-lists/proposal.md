@@ -14,6 +14,9 @@ lines.
   expressions separated by `;`, from largest to smallest.  The input is shown
   as whole-number counts of each member, with the remainder on the last
   member (`m` → `ft;in;1|8in` gives `3 ft + 3 in + 2.9606299 × 1|8in`).
+- The rounding note and the existing "reciprocal conversion" notice are both
+  shown by one new `ResultNotice` widget, so every result notice has the same
+  style.
 - A trailing `;` repeats the last member, so its whole-number count and its
   fractional remainder are shown separately.  A trailing `;;` rounds the last
   member toward zero and shows a "rounded down to nearest ..." note offset
@@ -55,6 +58,9 @@ warning; GNU's `--show-factor` option.
 - `unit-list-aliases`: importing `!unitlist` definitions, registering and
   looking up unit list aliases in the repository, and the rules for using
   them.
+- `result-notice`: one shared widget that shows every notice in the freeform
+  result display (the reciprocal conversion notice and the rounding note)
+  with one consistent style.
 
 ### Modified Capabilities
 
@@ -78,6 +84,8 @@ warning; GNU's `--show-factor` option.
 - `freeform-history`: the history captures the formatted unit-list result.
 - `conformable-units-ui`: the conformable-units button is enabled for a
   unit-list conversion and disabled for a unit-list definition.
+- `reciprocal-conversion`: the "reciprocal conversion" notice is shown
+  through the shared `ResultNotice` widget.
 
 ## Impact
 
@@ -89,8 +97,8 @@ warning; GNU's `--show-factor` option.
   `tool/generate_predefined_units_lib.dart`, and the regenerated
   `assets/units/units.json` and `lib/core/domain/data/predefined_units.dart`.
 - **Freeform feature:** `freeform_state.dart`, `freeform_provider.dart`,
-  `result_display.dart`, `freeform_screen.dart` (key panel),
-  `completion_area.dart`.
+  `result_display.dart`, a new `result_notice.dart`, `freeform_screen.dart`
+  (key panel), `completion_area.dart`.
 - **Browser:** list row and detail page.
 - **Shared:** `quantity_formatter.dart` (`formatSpeech`).
 - No new dependencies.

@@ -36,8 +36,10 @@
 - [ ] 6.2 Add `UnitListConversionResult` and `UnitListDefinitionResult` to `freeform_state.dart`, and update `conformableBrowseEnabled`
 - [ ] 6.3 Add the unit-list dispatch cases to `FreeformNotifier.evaluate()`, using the user's precision for the zero tolerance
 - [ ] 6.4 Update `_extractResult` for history, with tests for both new states
-- [ ] 6.5 Write `ResultDisplay` tests: the rounding note with its tertiary icon above the result, the result line alone when there is no note, and the definition layout
-- [ ] 6.6 Render both new states in `result_display.dart`, and add their spoken forms to `resultSpeechLabel` (note after the value), with tests
+- [ ] 6.5 Write `ResultNotice` tests: the 16-size `info_outline` icon and 14 sp text, both in `colorScheme.tertiary`, and long text wrapping without overflow
+- [ ] 6.6 Implement `ResultNotice` in `lib/features/freeform/presentation/widgets/result_notice.dart`, and switch the reciprocal conversion notice in `result_display.dart` to it, with a test that the reciprocal notice line is a `ResultNotice`
+- [ ] 6.7 Write `ResultDisplay` tests: the rounding note as a `ResultNotice` above the result, the result line alone when there is no note, and the definition layout
+- [ ] 6.8 Render both new states in `result_display.dart`, and add their spoken forms to `resultSpeechLabel` (note after the value), with tests
 
 ## 7. Import pipeline and generated data
 

@@ -376,9 +376,9 @@ field holds a unit list.
 ### Requirement: ResultDisplay renders UnitListConversionResult
 
 `ResultDisplay` SHALL render `UnitListConversionResult` as a column.  When the
-rounding note is present, the first line SHALL be the note, preceded by an
-`Icons.info_outline` icon, both in `colorScheme.tertiary` at the size of the
-reciprocal conversion notice.  The next line SHALL be the formatted result in
+rounding note is present, the first line SHALL be a `ResultNotice` with the
+note's text (see the `result-notice` capability), the same widget that shows
+the reciprocal conversion notice.  The next line SHALL be the formatted result in
 `colorScheme.primary` with `FontWeight.w500`, styled like
 `ConversionSuccess`'s primary line.  There SHALL be no reciprocal line.  The
 container border color SHALL be `colorScheme.primary`.
@@ -387,8 +387,8 @@ container border color SHALL be `colorScheme.primary`.
 
 - **WHEN** `ResultDisplay` receives a `UnitListConversionResult` with a
   rounding note
-- **THEN** the note and its info icon appear in `colorScheme.tertiary` above
-  the result line
+- **THEN** a `ResultNotice` with the note's text appears above the result
+  line
 
 #### Scenario: Unrounded result shows only the result line
 

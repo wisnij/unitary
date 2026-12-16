@@ -154,6 +154,12 @@ void main() {
     test('all-zero round-down result gives zero of the last member', () {
       final b = breakDown('1 mm', ['ft', 'in'], UnitListMode.roundDown);
       expect(b.parts, [part(1, 0, whole: true)]);
+      expect(b.rounded, isTrue);
+    });
+
+    test('zero input in round-down mode is not marked rounded', () {
+      final b = breakDown('0 m', ['ft', 'in'], UnitListMode.roundDown);
+      expect(b.parts, [part(1, 0, whole: true)]);
       expect(b.rounded, isFalse);
     });
   });

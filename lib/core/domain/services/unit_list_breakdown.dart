@@ -35,7 +35,9 @@ class UnitListBreakdown {
   /// Whether the input was negative.  The sign applies to every part.
   final bool negative;
 
-  /// Whether a remainder was discarded (round-down mode only).
+  /// Whether a remainder was discarded (round-down mode only).  This is true
+  /// also when every count is zero, because then the whole input was
+  /// discarded.
   final bool rounded;
 
   /// The non-zero parts, in member order.  When every count is zero this is
@@ -152,7 +154,7 @@ UnitListBreakdown breakDownUnitList({
   if (parts.isEmpty) {
     return UnitListBreakdown(
       negative: false,
-      rounded: false,
+      rounded: mode == UnitListMode.roundDown && remainder > 0,
       parts: [UnitListPart(lastIndex, 0, isWhole: true)],
     );
   }

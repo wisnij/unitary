@@ -200,7 +200,10 @@ void main() {
         label: 'hms =',
         definition: 'hr;min;sec',
       );
-      expect(resultSpeechLabel(state), 'Result: hms equals hr;min;sec');
+      expect(
+        resultSpeechLabel(state),
+        'Result: hms equals hr semicolon min semicolon sec',
+      );
     });
 
     test('error is prefixed with Error: and message is spoken verbatim', () {

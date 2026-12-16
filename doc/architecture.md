@@ -417,7 +417,8 @@ only allowed in the freeform "Convert to" field.
   member the fractional remainder.  One trailing `;` (repeat-last) gives the
   last member a whole count and then the fractional remainder.  Two trailing
   `;` (round-down, a Unitary extension) discards the remainder, and the
-  result display shows a "rounded down to nearest …" notice.
+  result display shows a "rounded down to nearest …" notice, also when
+  every count rounds down to zero.
 - **Aliases** (`UnitListAlias`): the 15 `!unitlist` definitions from GNU
   Units (such as `ftin`, `hms`, `usvol`) are registered in their own
   repository namespace and looked up by exact name.  An alias may be used
@@ -430,8 +431,11 @@ only allowed in the freeform "Convert to" field.
   so floating-point error is not shown, and zero parts are left out.
 - **Formatting** (`formatUnitListResult()` in `quantity_formatter.dart`):
   joins the parts with ` + ` (or ` - ` after a leading `-` for a negative
-  input).  A whole count k of a member `1|d` is written as `k|d` when k < d,
-  so `2 × 1|8 in` shows as `2|8 in` and no improper fraction appears.
+  input).  A whole count k of a member `1|d` is written as `k|d` when
+  0 < k < d and the member contains no `+`, `-`, `^`, or `**`, so
+  `2 × 1|8 in` shows as `2|8 in` and no improper fraction appears.  Any
+  other count is written before the member, as in `0 × 1|8 in` or
+  `3 (1|8 in + 1 mm)`.
 - **UI**: unit list aliases appear in the browser (grouped by their first
   member's dimension) and in completion suggestions, and the freeform key
   panel has a `;` key.

@@ -71,6 +71,23 @@ void main() {
       expect(result.roundingNote, 'rounded down to nearest 1|8in');
     });
 
+    test('zero input shows zero of an unfolded fraction member', () {
+      expect(convert('0 m', 'ftin').formattedResult, '= 0 × 1|8 in');
+    });
+
+    test('all-zero round-down result shows the rounding note', () {
+      final result = convert('1 mm', 'ft;in;;');
+      expect(result.formattedResult, '= 0 in');
+      expect(result.roundingNote, 'rounded down to nearest in');
+    });
+
+    test('member containing + is parenthesized, not folded', () {
+      expect(
+        convert('1 in', 'ft;1|8 in + 1 mm;;').formattedResult,
+        '= 6 (1|8 in + 1 mm)',
+      );
+    });
+
     test('exact result shows one part', () {
       expect(convert('day', 'hour;min;sec').formattedResult, '= 24 hour');
     });

@@ -366,6 +366,13 @@ void main() {
       },
     );
 
+    test('words a semicolon', () {
+      expect(
+        formatSpeech('hms = hr;min;sec'),
+        'hms equals hr semicolon min semicolon sec',
+      );
+    });
+
     test('words plus', () {
       expect(formatSpeech('= 3 ft + 3 in'), 'equals 3 ft plus 3 in');
     });
@@ -471,6 +478,41 @@ void main() {
       expect(
         fmt(const [UnitListPart(0, 3, isWhole: true)], ['1|2 cup']),
         '= 3 × 1|2 cup',
+      );
+    });
+
+    test('zero count is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 0, isWhole: true)], ['1|8 in']),
+        '= 0 × 1|8 in',
+      );
+    });
+
+    test('member containing + is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 3, isWhole: true)], ['1|8 in + 1 mm']),
+        '= 3 (1|8 in + 1 mm)',
+      );
+    });
+
+    test('member containing a spaced - is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 3, isWhole: true)], ['1|8 in - 1 mm']),
+        '= 3 (1|8 in - 1 mm)',
+      );
+    });
+
+    test('member containing ^ is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 2, isWhole: true)], ['1|8^2 in']),
+        '= 2 × 1|8^2 in',
+      );
+    });
+
+    test('member containing ** is not folded', () {
+      expect(
+        fmt(const [UnitListPart(0, 2, isWhole: true)], ['1|8**2 in']),
+        '= 2 × 1|8**2 in',
       );
     });
 

@@ -25,6 +25,9 @@ transformations, leaving all other content (including unit names) unchanged:
   output units such as `(5ft - 1in)`; default screen-reader punctuation
   verbosity skips a lone hyphen).  Any other `-`, such as a sign attached to
   a number (`-3`), SHALL be left unchanged.
+- `;` SHALL be spoken as "semicolon" (it separates the members of a unit
+  list definition, e.g. `hr;min;sec`; default screen-reader punctuation
+  verbosity skips it, which runs the members together)
 - An exponent suffix in the signed form emitted by the value formatters — a
   digit immediately followed by `e`, a `+` or `-` sign, and digits (e.g.
   `1.5e+3`) — SHALL be spoken as "times 10 to the N" for positive exponents
@@ -44,6 +47,11 @@ unchanged.
 
 - **WHEN** `formatSpeech` is applied to `= 3 ft + 3 in`
 - **THEN** the result is `equals 3 ft plus 3 in`
+
+#### Scenario: Semicolon worded
+
+- **WHEN** `formatSpeech` is applied to `hms = hr;min;sec`
+- **THEN** the result is `hms equals hr semicolon min semicolon sec`
 
 #### Scenario: Spaced minus worded and leading sign kept
 

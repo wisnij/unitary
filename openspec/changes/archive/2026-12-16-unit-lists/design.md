@@ -183,7 +183,7 @@ for each member i (value v):
   if k ≠ 0: add whole part (k)
   r = max(0, r − k × v)
   if r ≤ T: r = 0; stop
-rounded = (mode is roundDown) and r > 0 and parts is not empty
+rounded = (mode is roundDown) and r > 0
 if parts is empty: parts = [whole 0 on the last member]
 ```
 
@@ -210,7 +210,9 @@ floating-point dust (`0.25 in` → `in;1|8in` is `2|8in`).
 **Zero parts are skipped wherever they fall,** as in GNU (`1.01 ft` →
 `ft;in;1|8in` gives `1 ft + 0.96 × 1|8in`).  An all-zero result is
 `0 <last member>` in every mode.  For `roundDown` this fills a gap, since GNU
-crashes on it.
+crashes on it.  A nonzero input that rounds down to all zeros is marked
+`rounded`, so the notice shows: the whole input was discarded, which is
+when the notice matters most.
 
 **Negative values.**  The algorithm works on `|q|` and sets `negative`.  The
 display applies the sign to every part (`-3 ft - 3.3700787 in`), as GNU
@@ -241,14 +243,22 @@ that turns a breakdown plus member texts into a display string.
 
 | Part | Rule | Example |
 |---|---|---|
-| whole count k, member text is `1\|d ...` and k < d | replace the leading `1` with k | `2\|8in`, `1\|8 in` |
-| any other whole count k | `k` + space + `formatOutputUnit(text)` | `3 ft`, `3 × 1 ft`, `2 × 3\|4 cup`, `3 × 1\|2 cup` |
+| whole count k, member text is `1\|d ...` with no `+`, `-`, `^`, or `**`, and 0 < k < d | replace the leading `1` with k | `2\|8in`, `1\|8 in` |
+| any other whole count k | `k` + space + `formatOutputUnit(text)` | `3 ft`, `3 × 1 ft`, `2 × 3\|4 cup`, `3 × 1\|2 cup`, `0 × 1\|8 in`, `3 (1\|8 in + 1 mm)`, `2 × 1\|8^2 in` |
 | fractional count x | `x` + space + `formatOutputUnit(text)` | `2.9606299 × 1\|8in`, `0.37007874 in` |
 
 - A count is folded into a `1|d` member only when the result is a proper
   fraction (k < d), so the output never shows an improper fraction such as
   `3|2 cup`.  The denominator `d` is the number that follows `1|` in the
   member text.
+- A zero count is not folded: `0|8 in` reads oddly, and GNU writes
+  `0 * 1|8 in`.
+- A member containing `+` or `-` is not folded, because the count must
+  multiply the whole member: `3|8 in + 1 mm` would multiply only the first
+  term.  GNU writes `3 (1|8 in + 1 mm)`, as `formatOutputUnit` does.
+- A member containing `^` or `**` is not folded, because `|` binds more
+  tightly than the exponent: `2|8^2 in` is `(2/8)^2 in`, not `2 × (1/8)^2 in`.
+  This deviates from GNU, which folds it and so shows the wrong value.
 - The operator is `×`, from `formatOutputUnit` (deviation: GNU writes `*`).
   `formatOutputUnit` also parenthesizes a member containing `+` or `-`.
 - Counts use `formatValue` with the user's precision and notation.
@@ -331,7 +341,7 @@ The exhaustive switches decide the rest:
   separator".  At 360 dp each key is about 34 dp wide, about the width of a
   key in the digit row of a phone keyboard; this was checked on a device.
 
-### D11. `formatSpeech` speaks `+` as "plus" and a spaced `-` as "minus"
+### D11. `formatSpeech` speaks `+` as "plus", a spaced `-` as "minus", and `;` as "semicolon"
 
 `+` joins the parts of a sum, and ` - ` joins the parts of a negative sum
 (`-3 ft - 3 in`).  Screen readers skip both at the default punctuation level,
@@ -344,6 +354,12 @@ Only a `-` with a space on both sides is worded.  A sign attached to a number
 the number, and wording it would change how every existing negative result is
 announced.  An exponent's sign is handled by the exponent rewrite, which runs
 first, so `e-6` is still spoken as "to the negative 6".
+
+`;` separates the members of a unit list definition (`hms = hr;min;sec`).
+Screen readers skip it at the default punctuation level, so the members
+would run together as one product.  It is spoken as "semicolon", the name
+screen readers use for it at higher punctuation levels, because the
+definition is syntax the user may type.
 
 ## Risks / Trade-offs
 

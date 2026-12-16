@@ -79,8 +79,8 @@ warning; GNU's `--show-factor` option.
 - `unit-browser`: the catalog includes unit list aliases.
 - `unit-entry-detail`: the detail page shows the type and definition of a
   unit list alias.
-- `quantity-formatter`: `formatSpeech` speaks `+` as "plus" and a spaced `-`
-  as "minus".
+- `quantity-formatter`: `formatSpeech` speaks `+` as "plus", a spaced `-`
+  as "minus", and `;` as "semicolon".
 - `result-announcements`: the unit-list states have spoken forms, including
   the rounding note.
 - `freeform-history`: the history captures the formatted unit-list result.

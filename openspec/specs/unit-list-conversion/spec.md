@@ -1,4 +1,13 @@
-## ADDED Requirements
+# Unit List Conversion
+
+## Purpose
+
+Defines unit lists in the freeform "Convert to" field: their syntax, the
+algorithm that breaks a value down into whole-number parts (remainder modes,
+zero tolerance, sign handling), result formatting, and the freeform result
+and definition states.
+
+## Requirements
 
 ### Requirement: The lexer emits a SEMICOLON token
 
@@ -277,6 +286,12 @@ check as `Quantity` division, so a member whose value is zero raises
 
 - **WHEN** `1 mm` is broken down over `ft`, `in` in round-down mode
 - **THEN** the only part is 0 (whole) on `in`
+- **AND** `rounded` is true
+
+#### Scenario: Zero input in round-down mode is not rounded
+
+- **WHEN** `0 m` is broken down over `ft`, `in` in round-down mode
+- **THEN** the only part is 0 (whole) on `in`
 - **AND** `rounded` is false
 
 #### Scenario: Negative input
@@ -311,13 +326,15 @@ user's precision, and the user's notation, into a single result string:
 
 - A whole-number count `k` on a member whose text starts with `1|` followed
   by a number `d` (the denominator) SHALL be written as the member text with
-  the leading `1` replaced by `k`, when `k` is less than `d` (e.g. `2|8in`).
-  The count is not folded when the result would be an improper fraction
-  (`k` ≥ `d`).
+  the leading `1` replaced by `k`, when `k` is at least 1 and less than `d`
+  (e.g. `2|8in`).  The count is not folded when it is zero, when the result
+  would be an improper fraction (`k` ≥ `d`), or when the member text
+  contains `+`, `-`, `^`, or `**`, since the fold would then change the
+  value.
 - Any other whole-number count SHALL be written as the count formatted with
   `formatValue`, a space, and the member text passed through
   `formatOutputUnit` (e.g. `3 ft`, `3 × 1 ft`, `2 × 3|4 cup`,
-  `3 × 1|2 cup`).
+  `3 × 1|2 cup`, `0 × 1|8 in`, `3 (1|8 in + 1 mm)`).
 - A fractional count SHALL be written the same way (e.g. `2.9606299 × 1|8in`,
   `0.37007874 in`).
 - Parts SHALL be joined with ` + `.  When the breakdown is negative, the
@@ -369,6 +386,27 @@ When `rounded` is true, a separate note SHALL read
 
 - **WHEN** `evaluate("cup", "1|2 cup;")` is called
 - **THEN** the formatted result is `= 2 × 1|2 cup`
+
+#### Scenario: Zero count is not folded
+
+- **WHEN** `evaluate("0 m", "ftin")` is called
+- **THEN** the formatted result is `= 0 × 1|8 in`
+
+#### Scenario: Member containing + is not folded
+
+- **WHEN** a whole count of 3 falls on the member `1|8 in + 1 mm`
+- **THEN** that part is written `3 (1|8 in + 1 mm)`
+
+#### Scenario: Member containing an exponent is not folded
+
+- **WHEN** a whole count of 2 falls on the member `1|8^2 in`
+- **THEN** that part is written `2 × 1|8^2 in`
+
+#### Scenario: All-zero round-down result shows the rounding note
+
+- **WHEN** `evaluate("1 mm", "ft;in;;")` is called
+- **THEN** the formatted result is `= 0 in`
+- **AND** the rounding note is `rounded down to nearest in`
 
 #### Scenario: Count greater than the denominator is not folded
 

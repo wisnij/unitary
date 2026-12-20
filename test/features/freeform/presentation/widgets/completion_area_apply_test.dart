@@ -39,6 +39,18 @@ void main() {
       expect(applyCompletion(original, 'kg'), equals(original));
     });
 
+    test('unit list name replaces the token with no trailing character', () {
+      final result = applyCompletion(_value('ftin1', 5), 'ftin16');
+      expect(result.text, 'ftin16');
+      expect(result.selection.baseOffset, 6);
+    });
+
+    test('token after a semicolon is replaced', () {
+      final result = applyCompletion(_value('ft;inc', 6), 'inch ');
+      expect(result.text, 'ft;inch ');
+      expect(result.selection.baseOffset, 8);
+    });
+
     test('cursor positioned immediately after inserted name', () {
       final result = applyCompletion(_value('5 te', 4), 'tempF');
       expect(

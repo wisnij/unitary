@@ -1,7 +1,7 @@
 import 'dimension.dart';
 
 /// The kind of entity a [BrowseEntry] represents.
-enum BrowseEntryKind { unit, prefix, function }
+enum BrowseEntryKind { unit, prefix, function, unitList }
 
 /// A single row in the unit browser catalog.
 ///
@@ -13,10 +13,12 @@ class BrowseEntry {
   /// Display name for this row — either the primary ID or an alias name.
   final String name;
 
-  /// Primary registration ID of the underlying unit, prefix, or function.
+  /// Primary registration ID of the underlying unit, prefix, function, or
+  /// unit list alias.
   final String primaryId;
 
-  /// Whether this entry represents a unit, prefix, or function.
+  /// Whether this entry represents a unit, prefix, function, or unit list
+  /// alias.
   final BrowseEntryKind kind;
 
   /// If non-null, this entry is an alias and [aliasFor] equals [primaryId].
@@ -28,9 +30,12 @@ class BrowseEntry {
   /// - Primitive unit: `[primitive unit]`
   /// - Non-piecewise function: `[function]`
   /// - Piecewise function: `[piecewise linear function]`
+  /// - Unit list alias: its definition (e.g. `ft;in;1|8 in`)
   final String summaryLine;
 
   /// Resolved output dimension of this entry; null if resolution failed.
+  ///
+  /// For a unit list alias this is the dimension of its first member.
   ///
   /// Entries with null [dimension] appear in the alphabetical view but are
   /// excluded from the dimension-grouped view.

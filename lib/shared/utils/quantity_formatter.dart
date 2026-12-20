@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/domain/models/quantity.dart';
+import '../../core/domain/services/unit_list_breakdown.dart';
 import '../../core/domain/utils.dart';
 import '../../features/settings/models/user_settings.dart';
 
@@ -121,6 +122,79 @@ String formatOutputUnit(String unit) {
   return unit;
 }
 
+/// Matches a unit list member written as `1|d ...`, capturing the
+/// denominator `d`.
+final _unitFractionPattern = RegExp(
+  r'^1\|([0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)',
+);
+
+/// Matches the operators that keep a `1|d ...` member from being folded:
+/// `+` and `-`, which [formatOutputUnit] parenthesizes, and `^` and `**`,
+/// which bind more loosely than `|`.
+final _unfoldablePattern = RegExp(r'[-+^]|\*\*');
+
+/// Formats a unit list [breakdown] as a single result string, such as
+/// `= 3 ft + 3 in + 2|8in`.
+///
+/// [memberTexts] are the list's member texts, indexed by
+/// [UnitListPart.memberIndex].  Counts are formatted with [formatValue].  A
+/// whole count `k` on a member written `1|d ...` with `0 < k < d` is folded
+/// into the fraction (`2|8in`), so the result never shows an improper
+/// fraction.  A member containing `+`, `-`, `^`, or `**` is never folded,
+/// since the fold would change its value: `3|8 in + 1 mm` multiplies only
+/// the first term, and `2|8^2 in` raises the new fraction to the power.
+/// Every other count is followed by the member passed through
+/// [formatOutputUnit] (`3 ft`, `2.9606299 × 1|8in`, `0 × 1|8in`,
+/// `3 (1|8 in + 1 mm)`).  Parts are joined with
+/// ` + `, or with a leading `-` and ` - ` when the breakdown is negative.
+String formatUnitListResult(
+  UnitListBreakdown breakdown,
+  List<String> memberTexts, {
+  required int precision,
+  Notation notation = Notation.automatic,
+}) {
+  final parts = [
+    for (final part in breakdown.parts)
+      _formatUnitListPart(
+        part,
+        memberTexts[part.memberIndex],
+        precision: precision,
+        notation: notation,
+      ),
+  ];
+  final sign = breakdown.negative ? '-' : '';
+  final separator = breakdown.negative ? ' - ' : ' + ';
+  return '= $sign${parts.join(separator)}';
+}
+
+String _formatUnitListPart(
+  UnitListPart part,
+  String member, {
+  required int precision,
+  required Notation notation,
+}) {
+  if (part.isWhole) {
+    final match = _unitFractionPattern.firstMatch(member);
+    final denominator = match == null ? null : double.parse(match[1]!);
+    if (denominator != null &&
+        part.count >= 1 &&
+        part.count < denominator &&
+        !_unfoldablePattern.hasMatch(member)) {
+      return '${part.count.toInt()}${member.substring(1)}';
+    }
+  }
+  final count = formatValue(
+    part.count,
+    precision: precision,
+    notation: notation,
+  );
+  return '$count ${formatOutputUnit(member)}';
+}
+
+/// The note shown with a unit list result whose remainder was discarded.
+String formatUnitListRoundingNote(String lastMemberText) =>
+    'rounded down to nearest $lastMemberText';
+
 /// Matches the signed exponent suffix emitted by the value formatters (and by
 /// `toStringAsPrecision`): a digit, `e`, an explicit sign, and digits.  The
 /// leading digit is captured so it can be preserved in the replacement.
@@ -130,7 +204,9 @@ final _speechExponentPattern = RegExp(r'(\d)e([+-])(\d+)');
 ///
 /// Each symbol is replaced with its word padded by spaces (so forms without
 /// surrounding whitespace, like `km/hr` or `s^2`, remain word-separated);
-/// runs of spaces are collapsed afterwards.
+/// runs of spaces are collapsed afterwards.  Only a `-` with a space on both
+/// sides is worded: a sign attached to a number (`-3`) is read by screen
+/// readers as part of the number.
 const _speechSymbolWords = <String, String>{
   '=': 'equals',
   '/': 'per',
@@ -138,17 +214,22 @@ const _speechSymbolWords = <String, String>{
   '×': 'times',
   '*': 'times',
   '|': 'over',
+  '+': 'plus',
+  ' - ': 'minus',
+  ';': 'semicolon',
 };
 
 /// Rewrites a formatted display string into a speech-friendly form for
 /// screen-reader announcement.
 ///
-/// Structural symbols are worded (`=` "equals", `/` "per", `^` "to the
-/// power", `×`/`*` "times", `|` "over") and signed exponent suffixes such as `1.5e+3` are
-/// spoken as "1.5 times 10 to the 3" (negative exponents as "times 10 to the
-/// negative N").  Unit names and all other content are left unchanged; an
-/// unsigned form like `2e3` (never emitted by the value formatters) is not
-/// treated as an exponent.
+/// Structural symbols are worded (`=` "equals", `/` "per", `^` "to the power",
+/// `×`/`*` "times", `|` "over", `+` "plus", a `-` with a space on both sides
+/// "minus", and the unit list separator `;` "semicolon") and signed exponent
+/// suffixes such as `1.5e+3` are spoken as "1.5 times 10 to the 3" (negative
+/// exponents as "times 10 to the negative N").  The exponent rewrite runs
+/// first, so an exponent's sign is never worded as "plus" or "minus".  Unit
+/// names and all other content are left unchanged; an unsigned form like `2e3`
+/// (never emitted by the value formatters) is not treated as an exponent.
 String formatSpeech(String formatted) {
   var result = formatted.replaceAllMapped(_speechExponentPattern, (m) {
     final negative = m[2] == '-';

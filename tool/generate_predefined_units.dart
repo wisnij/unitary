@@ -43,9 +43,10 @@ void main() {
   jsonFile.writeAsStringSync('${encoder.convert(merged)}\n');
   final unitCount = (merged['units'] as Map).length;
   final prefixCount = (merged['prefixes'] as Map).length;
+  final unitListCount = (merged['unitLists'] as Map? ?? {}).length;
   final unsupportedCount = (merged['unsupported'] as Map? ?? {}).length;
   stdout.writeln(
-    'Wrote $unitCount units, $prefixCount prefixes, '
+    'Wrote $unitCount units, $prefixCount prefixes, $unitListCount unit lists, '
     '$unsupportedCount unsupported to ${jsonFile.path}',
   );
 

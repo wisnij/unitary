@@ -64,10 +64,10 @@ After the start character, a lexer identifier token SHALL consume any sequence o
 The following characters SHALL not appear in an identifier and SHALL terminate identifier scanning when encountered. A character in this set that immediately follows an identifier SHALL not be included in the identifier token.
 
 Operator characters (also recognised as tokens by the lexer):
-`+`, `-` (and Unicode dash variants `‒` U+2012, `–` U+2013, `−` U+2212), `*`, `·` U+00B7, `×` U+00D7, `⋅` U+22C5, `⨉` U+2A09, `/`, `÷` U+00F7, `|`, `⁄` U+2044, `^`, `(`, `)`, `,`
+`+`, `-` (and Unicode dash variants `‒` U+2012, `–` U+2013, `−` U+2212), `*`, `·` U+00B7, `×` U+00D7, `⋅` U+22C5, `⨉` U+2A09, `/`, `÷` U+00F7, `|`, `⁄` U+2044, `^`, `(`, `)`, `,`, `;`
 
 Additional excluded characters (not operator tokens, but not valid in unit names):
-`[`, `]`, `{`, `}`, `<`, `=`, `>`, `~`, `;`
+`[`, `]`, `{`, `}`, `<`, `=`, `>`, `~`
 
 #### Scenario: Plus sign terminates identifier
 - **WHEN** the input `meter+second` is lexed
@@ -81,6 +81,10 @@ Additional excluded characters (not operator tokens, but not valid in unit names
 - **WHEN** the input `sin(` is lexed
 - **THEN** two tokens are produced: identifier `sin`, left-paren
 
+#### Scenario: Semicolon terminates identifier
+- **WHEN** the input `ft;in` is lexed
+- **THEN** three tokens are produced: identifier `ft`, semicolon, identifier `in`
+
 #### Scenario: Square bracket terminates identifier
 - **WHEN** the input `foo[` is lexed
 - **THEN** the identifier token `foo` is produced (and `[` is processed separately)
@@ -88,8 +92,6 @@ Additional excluded characters (not operator tokens, but not valid in unit names
 #### Scenario: Equals sign terminates identifier
 - **WHEN** the input `a=b` is lexed
 - **THEN** the identifier token `a` is produced (and `=` is processed separately)
-
----
 
 ### Requirement: Trailing period is a lex error
 An identifier whose body ends with a period (`.`) — that is, where the character immediately following the identifier is not an identifier body character (or is end of input) and the last consumed character is `.` — SHALL cause a `LexException` to be thrown. There is no valid syntactic context in which such a token could appear.

@@ -6,6 +6,7 @@ import 'package:unitary/core/domain/models/dimension.dart';
 import 'package:unitary/core/domain/models/quantity.dart';
 import 'package:unitary/features/freeform/data/idle_examples.dart';
 import 'package:unitary/features/freeform/presentation/widgets/result_display.dart';
+import 'package:unitary/features/freeform/presentation/widgets/result_notice.dart';
 import 'package:unitary/features/freeform/state/freeform_state.dart';
 
 void main() {
@@ -334,6 +335,124 @@ void main() {
         expect(texts.length, 1);
       },
     );
+  });
+
+  group('ResultDisplay notices', () {
+    testWidgets('reciprocal conversion notice is a ResultNotice', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const ResultDisplay(
+            result: ReciprocalConversionSuccess(
+              reciprocalInputLabel: '1 / mph',
+              formattedResult: '= 2.2369363 s/m',
+              formattedReciprocal: '= (1 / 0.44704) s/m',
+              outputUnit: 's/m',
+            ),
+          ),
+        ),
+      );
+      final notice = tester.widget<ResultNotice>(find.byType(ResultNotice));
+      expect(notice.text, 'reciprocal conversion');
+      // Notice, label, result, and reciprocal lines, in that order.
+      final noticeY = tester.getTopLeft(find.byType(ResultNotice)).dy;
+      final labelY = tester.getTopLeft(find.text('1 / mph')).dy;
+      final resultY = tester.getTopLeft(find.text('= 2.2369363 s/m')).dy;
+      expect(noticeY, lessThan(labelY));
+      expect(labelY, lessThan(resultY));
+    });
+
+    testWidgets('rounded unit list result shows the note above the result', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const ResultDisplay(
+            result: UnitListConversionResult(
+              formattedResult: '= 3 ft + 3 in + 2|8in',
+              roundingNote: 'rounded down to nearest 1|8in',
+            ),
+          ),
+        ),
+      );
+      final notice = tester.widget<ResultNotice>(find.byType(ResultNotice));
+      expect(notice.text, 'rounded down to nearest 1|8in');
+      final noticeY = tester.getTopLeft(find.byType(ResultNotice)).dy;
+      final resultY = tester.getTopLeft(find.text('= 3 ft + 3 in + 2|8in')).dy;
+      expect(noticeY, lessThan(resultY));
+    });
+
+    testWidgets('unit list result line uses the primary result style', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const ResultDisplay(
+            result: UnitListConversionResult(formattedResult: '= 3 ft + 3 in'),
+          ),
+        ),
+      );
+      final colorScheme = Theme.of(
+        tester.element(find.byType(ResultDisplay)),
+      ).colorScheme;
+      final text = tester.widget<Text>(find.text('= 3 ft + 3 in'));
+      expect(text.style?.color, colorScheme.primary);
+      expect(text.style?.fontSize, 20);
+      expect(text.style?.fontWeight, FontWeight.w500);
+      final container = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(ResultDisplay),
+          matching: find.byType(Container),
+        ),
+      );
+      final border = (container.decoration! as BoxDecoration).border! as Border;
+      expect(border.top.color, colorScheme.primary);
+    });
+
+    testWidgets('unrounded unit list result shows only the result line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const ResultDisplay(
+            result: UnitListConversionResult(formattedResult: '= 24 hour'),
+          ),
+        ),
+      );
+      expect(find.text('= 24 hour'), findsOneWidget);
+      expect(find.byType(ResultNotice), findsNothing);
+      expect(find.byType(Text), findsOneWidget);
+    });
+
+    testWidgets('unit list definition uses the function definition layout', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          const ResultDisplay(
+            result: UnitListDefinitionResult(
+              label: 'ftin =',
+              definition: 'ft;in;1|8 in',
+            ),
+          ),
+        ),
+      );
+      final colorScheme = Theme.of(
+        tester.element(find.byType(ResultDisplay)),
+      ).colorScheme;
+      final label = tester.widget<Text>(find.text('ftin ='));
+      expect(label.style?.color, colorScheme.onSurfaceVariant);
+      expect(label.style?.fontSize, 14);
+      final definition = tester.widget<Text>(find.text('ft;in;1|8 in'));
+      expect(definition.style?.color, colorScheme.primary);
+      expect(definition.style?.fontSize, 18);
+      expect(definition.style?.fontWeight, FontWeight.w500);
+      expect(
+        tester.getTopLeft(find.text('ftin =')).dy,
+        lessThan(tester.getTopLeft(find.text('ft;in;1|8 in')).dy),
+      );
+    });
   });
 
   group('ResultDisplay live region semantics', () {

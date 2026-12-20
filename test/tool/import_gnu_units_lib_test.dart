@@ -244,6 +244,102 @@ void main() {
       });
     });
 
+    group('!unitlist directive', () {
+      test('produces a unit_list entry', () {
+        const input = 'hr !\nmin !\nsec !\n!unitlist hms hr;min;sec\n';
+        final result = parseGnuUnitsFile(input, 'test.units');
+        final entry = result.singleWhere((e) => e.type == 'unit_list');
+        expect(entry.id, 'hms');
+        expect(entry.definition, 'hr;min;sec');
+        expect(entry.gnuUnitsSource, '!unitlist hms hr;min;sec');
+        expect(entry.lineNumber, 4);
+      });
+
+      test('keeps spaces inside members', () {
+        const input = '!unitlist ftin   ft;in;1|8 in   # feet and inches\n';
+        final entry = parseGnuUnitsFile(input, 'test.units').single;
+        expect(entry.id, 'ftin');
+        expect(entry.definition, 'ft;in;1|8 in');
+      });
+
+      test('continued definition is joined', () {
+        const input =
+            '!unitlist usvol cup;3|4 cup;\\\n'
+            '                tbsp;tsp;1|8 tsp\n';
+        final entry = parseGnuUnitsFile(input, 'test.units').single;
+        expect(entry.id, 'usvol');
+        expect(entry.definition, 'cup;3|4 cup;tbsp;tsp;1|8 tsp');
+        expect(entry.lineNumber, 1);
+      });
+
+      test('the directive name is not collected as a unit id', () {
+        // `!unitlist` must not become an alias target.
+        const input = '!unitlist hms hr;min;sec\nfoo !unitlist\n';
+        final result = parseGnuUnitsFile(input, 'test.units');
+        expect(result.where((e) => e.type == 'alias'), isEmpty);
+      });
+
+      test('is skipped inside an inactive block', () {
+        const input =
+            '!var UNITS_SYSTEM esu\n!unitlist hms hr;min;sec\n!endvar\n';
+        expect(parseGnuUnitsFile(input, 'test.units'), isEmpty);
+      });
+
+      test('is included inside an active block', () {
+        const input =
+            '!var UNITS_SYSTEM si\n!unitlist hms hr;min;sec\n!endvar\n';
+        expect(parseGnuUnitsFile(input, 'test.units').single.id, 'hms');
+      });
+
+      test('definition without a semicolon is rejected', () {
+        expect(
+          () => parseGnuUnitsFile('!unitlist bad ft\n', 'test.units'),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              allOf(contains('bad'), contains('test.units:1')),
+            ),
+          ),
+        );
+      });
+
+      test('definition ending with a semicolon is rejected', () {
+        expect(
+          () => parseGnuUnitsFile('!unitlist bad ft;in;\n', 'test.units'),
+          throwsFormatException,
+        );
+      });
+
+      test('definition with an empty member is rejected', () {
+        expect(
+          () => parseGnuUnitsFile('!unitlist bad ft;;in\n', 'test.units'),
+          throwsFormatException,
+        );
+      });
+
+      test('definition referring to another unit list is rejected', () {
+        const input = '!unitlist hms hr;min;sec\n!unitlist time year;day;hms\n';
+        expect(
+          () => parseGnuUnitsFile(input, 'test.units'),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('hms'),
+            ),
+          ),
+        );
+      });
+
+      test('directive without a definition is rejected', () {
+        expect(
+          () => parseGnuUnitsFile('!unitlist lonely\n', 'test.units'),
+          throwsFormatException,
+        );
+      });
+    });
+
     group('conditional directives', () {
       test('!utf8/!endutf8 block is included', () {
         const input = '!utf8\nmeter !\n!endutf8\n';
@@ -1049,8 +1145,47 @@ void main() {
       final result = entriesToJson([]);
       expect((result['units'] as Map).isEmpty, isTrue);
       expect((result['prefixes'] as Map).isEmpty, isTrue);
+      expect((result['unitLists'] as Map).isEmpty, isTrue);
       expect((result['unsupported'] as Map).isEmpty, isTrue);
     });
+
+    test('unit_list entry goes in the unitLists section', () {
+      final entries = [
+        const GnuEntry(
+          id: 'hms',
+          type: 'unit_list',
+          definition: 'hr;min;sec',
+          gnuUnitsSource: '!unitlist hms hr;min;sec',
+          filename: 'defs.units',
+          lineNumber: 8941,
+          isDimensionless: false,
+          target: null,
+          reason: null,
+        ),
+      ];
+      final result = entriesToJson(entries);
+      expect((result['units'] as Map).isEmpty, isTrue);
+      final data =
+          (result['unitLists'] as Map<String, dynamic>)['hms']
+              as Map<String, dynamic>;
+      expect(data['type'], 'unit_list');
+      expect(data['definition'], 'hr;min;sec');
+      expect(data['gnuUnitsSource'], '!unitlist hms hr;min;sec');
+      expect((data['source'] as Map)['line'], 8941);
+      expect(data.containsKey('isDimensionless'), isFalse);
+    });
+
+    test(
+      'sections are in the order units, prefixes, unitLists, unsupported',
+      () {
+        expect(entriesToJson([]).keys.toList(), [
+          'units',
+          'prefixes',
+          'unitLists',
+          'unsupported',
+        ]);
+      },
+    );
 
     test(
       'basePath is stripped from source.file when filename starts with it',

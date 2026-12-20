@@ -21,7 +21,11 @@ noise.  If the expression cannot be lexed at all, no token is detected.
 
 #### Scenario: Cursor at end of a partial identifier
 - **WHEN** the expression text is `"5 kilo"` and the cursor is at offset 6 (after `kilo`)
-- **THEN** the detected token has prefix `"kilo"` and start=3
+- **THEN** the detected token has prefix `"kilo"` and start=2
+
+#### Scenario: Cursor at end of an identifier after a semicolon
+- **WHEN** the expression text is `"ft;inc"` and the cursor is at offset 6 (after `inc`)
+- **THEN** the detected token has prefix `"inc"` and start=3
 
 #### Scenario: Cursor mid-identifier — no token detected
 - **WHEN** the expression text is `"kilogram"` and the cursor is at offset 4 (after `kilo`)
@@ -50,10 +54,10 @@ noise.  If the expression cannot be lexed at all, no token is detected.
 ### Requirement: Suggestion computation
 The system SHALL compute a ranked list of identifier completions for a given
 prefix string by searching the unit repository.  Candidates are drawn from unit
-primary IDs and aliases, function primary IDs and aliases, and named prefix
-primary IDs and aliases.  Matching is case-insensitive: a candidate matches when
-its name **contains** the query as a substring (case-insensitive).  Results SHALL
-be returned in two ordered tiers:
+primary IDs and aliases, function primary IDs and aliases, named prefix
+primary IDs and aliases, and unit list alias names.  Matching is
+case-insensitive: a candidate matches when its name **contains** the query as a
+substring (case-insensitive).  Results SHALL be returned in two ordered tiers:
 
 1. **Prefix matches**: candidates whose name starts with the query, sorted alphabetically (case-insensitive)
 2. **Infix matches**: candidates whose name contains (but does not start with) the query, sorted alphabetically (case-insensitive)
@@ -85,6 +89,11 @@ Primary IDs and aliases are interleaved within each tier (alphabetical order onl
 - **WHEN** `suggestCompletions("tem")` is called
 - **THEN** the result includes `"tempC"`, `"tempF"`, and `"tempK"` (function IDs)
 
+#### Scenario: Unit list aliases appear in results
+- **WHEN** `suggestCompletions("ftin")` is called
+- **THEN** the result includes `"ftin"`, `"ftin16"`, and `"ftin2"`, each with
+  the unit list kind
+
 ### Requirement: Tap-to-insert
 The system SHALL replace the currently detected token in the focused expression
 field with a kind-specific insertion string when the user taps a suggestion
@@ -97,6 +106,8 @@ chip.  The insertion string differs by entry kind:
   display dash is not inserted.
 - **Function**: `name` followed by `(` (e.g. `"tempC("`); the cursor lands
   inside the call so the user can type the argument.
+- **Unit list**: the plain `name` with no trailing character (e.g. `"ftin"`),
+  so the user can type a `;` or `;;` terminator directly after it.
 
 After insertion the text cursor SHALL be placed immediately after the last
 inserted character.  The completion area SHALL then show the suggestions for
@@ -112,6 +123,10 @@ Focus SHALL be restored to the text field after a suggestion is selected.
 #### Scenario: Partial token mid-expression replaced
 - **WHEN** the expression is `"3 kg + 2 gra"` and the cursor is after `"gra"`, and the user taps the unit suggestion `"gram"`
 - **THEN** the expression becomes `"3 kg + 2 gram "` (trailing space) and the cursor is at offset 14
+
+#### Scenario: Unit list token replaced with no trailing character
+- **WHEN** the "Convert to" expression is `"ftin1"`, the cursor is at the end, and the user taps the unit list suggestion `"ftin16"`
+- **THEN** the expression becomes `"ftin16"` and the cursor is at offset 6
 
 #### Scenario: Suggestions cleared after a unit insertion
 - **WHEN** the user taps a unit suggestion

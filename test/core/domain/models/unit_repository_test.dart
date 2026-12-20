@@ -5,6 +5,7 @@ import 'package:unitary/core/domain/models/dimension.dart';
 import 'package:unitary/core/domain/models/function.dart';
 import 'package:unitary/core/domain/models/quantity.dart';
 import 'package:unitary/core/domain/models/unit.dart';
+import 'package:unitary/core/domain/models/unit_list.dart';
 import 'package:unitary/core/domain/models/unit_repository.dart';
 
 // A minimal test function for registry tests.
@@ -906,6 +907,57 @@ void main() {
       expect(alias.primaryId, 'myFunc');
       expect(alias.aliasFor, 'myFunc');
       expect(alias.kind, BrowseEntryKind.function);
+    });
+
+    group('unit lists', () {
+      setUp(() {
+        repo.register(const PrimitiveUnit(id: 's'));
+        repo.register(const DerivedUnit(id: 'ft', expression: '0.3048 m'));
+        repo.register(const DerivedUnit(id: 'in', expression: '1|12 ft'));
+        repo.register(const DerivedUnit(id: 'hr', expression: '3600 s'));
+        repo.register(const DerivedUnit(id: 'min', expression: '60 s'));
+        repo.registerUnitList(
+          UnitListAlias.fromDefinition('ftin', 'ft;in;1|8 in'),
+        );
+        repo.registerUnitList(UnitListAlias.fromDefinition('hms', 'hr;min;s'));
+      });
+
+      test('unit list entries are present with the unitList kind', () {
+        final catalog = repo.buildBrowseCatalog();
+        final ftin = catalog.singleWhere((e) => e.name == 'ftin');
+        expect(ftin.kind, BrowseEntryKind.unitList);
+        expect(ftin.primaryId, 'ftin');
+        expect(ftin.isAlias, isFalse);
+        expect(ftin.params, isNull);
+      });
+
+      test('summaryLine is the definition text', () {
+        final catalog = repo.buildBrowseCatalog();
+        final ftin = catalog.singleWhere((e) => e.name == 'ftin');
+        expect(ftin.summaryLine, 'ft;in;1|8 in');
+      });
+
+      test('dimension is the dimension of the first member', () {
+        final catalog = repo.buildBrowseCatalog();
+        expect(
+          catalog.singleWhere((e) => e.name == 'ftin').dimension,
+          Dimension({'m': 1}),
+        );
+        expect(
+          catalog.singleWhere((e) => e.name == 'hms').dimension,
+          Dimension({'s': 1}),
+        );
+      });
+
+      test('an unresolvable first member gives a null dimension', () {
+        repo.registerUnitList(
+          UnitListAlias.fromDefinition('broken', 'unknownXYZ;in'),
+        );
+        final catalog = repo.buildBrowseCatalog();
+        final broken = catalog.singleWhere((e) => e.name == 'broken');
+        expect(broken.kind, BrowseEntryKind.unitList);
+        expect(broken.dimension, isNull);
+      });
     });
 
     test('primitive unit summaryLine is [primitive unit]', () {

@@ -275,6 +275,51 @@ void main() {
     });
   });
 
+  group('Dimension.isConformableIgnoring', () {
+    test('identical dimensions are conformable', () {
+      expect(
+        Dimension({'m': 1}).isConformableIgnoring(Dimension({'m': 1}), {}),
+        isTrue,
+      );
+    });
+
+    test('different dimensions are not conformable', () {
+      expect(
+        Dimension({'m': 1}).isConformableIgnoring(Dimension({'kg': 1}), {}),
+        isFalse,
+      );
+    });
+
+    test('ignored dimensionless ids are stripped before comparing', () {
+      expect(
+        Dimension({'radian': 1}).isConformableIgnoring(
+          Dimension.dimensionless,
+          {
+            'radian',
+          },
+        ),
+        isTrue,
+      );
+      expect(
+        Dimension({'m': 1, 'radian': 1}).isConformableIgnoring(
+          Dimension({'m': 1}),
+          {'radian'},
+        ),
+        isTrue,
+      );
+    });
+
+    test('ids that are not ignored still count', () {
+      expect(
+        Dimension({'radian': 1}).isConformableIgnoring(
+          Dimension.dimensionless,
+          {'steradian'},
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('Dimension.isReciprocalOf', () {
     test('reciprocal dimensions return true', () {
       final a = Dimension({'s': 1, 'm': -1});

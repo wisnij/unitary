@@ -43,6 +43,7 @@ from" field, and optionally a target expression into "Convert to":
 | `3e4 kilometers/week`                  | `mph`      | `110.95914 mph`       |
 | `sqrt(9 m^2) + sin(45 degrees) * 5 ft` | `m`        | `4.0776307 m`         |
 | `tempF(212)`                           | `tempC`    | `tempC(100)`          |
+| `1 m`                                  | `ft;in`    | `3 ft + 3.3700787 in` |
 | `100 USD`                              | `EUR`      | (at the current rate) |
 
 Full dimensional analysis runs through every calculation: adding meters to
@@ -55,6 +56,9 @@ exponents, functions, and SI prefixes all carry their dimensions correctly.
   `h`, ...), and inverse function application (`~tempF`) – the syntax is
   compatible with [GNU Units](https://www.gnu.org/software/units/), so
   expressions you'd type there work here too
+- **Unit lists**: convert to a list of units separated by `;` to break a
+  value down into parts, such as feet and inches (`ft;in`) or hours,
+  minutes, and seconds (`hms`)
 - **Predictive completion**: inline suggestions for unit, prefix, and
   function names as you type
 - **History**: successful conversions are saved and can be recalled with a

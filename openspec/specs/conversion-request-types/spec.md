@@ -113,26 +113,51 @@ former call sites of `parse()` SHALL be updated to call `parseExpression()` or
 ### Requirement: parseQuery() is the general entry point on ExpressionParser
 
 `ExpressionParser` SHALL expose `parseQuery(String input) → ASTNode`.  It
-SHALL detect bare identifiers in the following priority order, then fall back
-to `parseExpression()`:
+SHALL detect unit lists and bare identifiers in the following priority order,
+then fall back to `parseExpression()`:
 
-1. **Function name**: a bare identifier (optionally preceded by `~`) that
+1. **Unit list**: a token stream containing a `SEMICOLON` token, or a bare
+   identifier (optionally followed by one or two `SEMICOLON` tokens) that
+   names a registered unit list alias → returns a `UnitListNode` (see the
+   `unit-list-conversion` and `unit-list-aliases` capabilities).  The alias
+   check compares the identifier token's exact text and runs before the
+   checks below.
+2. **Function name**: a bare identifier (optionally preceded by `~`) that
    resolves to a registered function, with or without a trailing `(` →
    returns `FunctionNameNode`.
-2. **Unit or prefix+unit**: a bare identifier where `findUnitWithPrefix(name)`
+3. **Unit or prefix+unit**: a bare identifier where `findUnitWithPrefix(name)`
    returns a `UnitMatch` with a non-null `unit` field → returns
    `DefinitionRequestNode(name)`.
-3. **Bare prefix**: a bare identifier where `findPrefix(name)` returns a
+4. **Bare prefix**: a bare identifier where `findPrefix(name)` returns a
    non-null `PrefixUnit` → returns `DefinitionRequestNode(name)`.
-4. **Otherwise**: delegates to `parseExpression()` and returns the resulting
+5. **Otherwise**: delegates to `parseExpression()` and returns the resulting
    `ExpressionNode`.
 
 A "bare identifier" means the token stream consists of exactly one
-`TokenType.identifier` token (plus EOF), with no preceding `~` for cases 2
-and 3.  A trailing `LPAR` MAY optionally follow the identifier in case 1 only
+`TokenType.identifier` token (plus EOF), with no preceding `~` for cases 3
+and 4.  A trailing `LPAR` MAY optionally follow the identifier in case 2 only
 (i.e. `IDENTIFIER LPAR EOF` or `INVERSE IDENTIFIER LPAR EOF`); the `LPAR` is
 consumed and does not affect the returned node.  If no repository is present,
-all inputs are delegated to `parseExpression()`.
+unit list aliases are not recognized, a token stream containing a `SEMICOLON`
+is still parsed as a unit list, and all other inputs are delegated to
+`parseExpression()`.
+
+#### Scenario: parseQuery returns UnitListNode for a typed list
+
+- **WHEN** `parseQuery("ft;in")` is called
+- **THEN** the result is a `UnitListNode` with members `ft` and `in`
+
+#### Scenario: parseQuery returns UnitListNode for a bare unit list alias
+
+- **WHEN** `parseQuery("hms")` is called with a repository that has `hms`
+  registered as a unit list alias
+- **THEN** the result is a `UnitListNode` with alias name `hms` and mode plain
+
+#### Scenario: Unit list alias takes priority over prefix splitting
+
+- **WHEN** `parseQuery("ftin")` is called with a repository where `ftin` is a
+  unit list alias and also splits into prefix `f` and unit `tin`
+- **THEN** the result is a `UnitListNode` with alias name `ftin`
 
 #### Scenario: parseQuery returns FunctionNameNode for a bare forward function name
 

@@ -1,5 +1,6 @@
 import '../errors.dart';
 import '../models/quantity.dart';
+import '../models/unit_list.dart';
 import '../models/unit_repository.dart';
 import 'token.dart';
 
@@ -217,4 +218,47 @@ class DefinitionRequestNode extends ASTNode {
 
   @override
   String toString() => 'DefinitionRequest($unitName)';
+}
+
+/// One member of a unit list: its source text, for display, and its parsed
+/// expression.
+class UnitListMember {
+  /// The member's source text, with surrounding whitespace trimmed and
+  /// internal spacing preserved (e.g. `1|8 in`).
+  final String text;
+
+  /// The member's parsed expression.
+  final ExpressionNode expression;
+
+  const UnitListMember(this.text, this.expression);
+
+  @override
+  String toString() => 'UnitListMember($text)';
+}
+
+/// A unit list used as a conversion target, such as `ft;in;1|8 in;`.
+///
+/// Produced by [ExpressionParser.parseQuery] for a token stream containing a
+/// `;`, or for a lone unit list alias name optionally followed by `;` or
+/// `;;`.  For an alias, [members] are parsed from the alias's definition and
+/// [aliasName] names it.
+///
+/// This node does NOT extend [ExpressionNode] and cannot be evaluated: the
+/// caller converts a quantity to it with the unit list breakdown.
+class UnitListNode extends ASTNode {
+  /// The list's members, in order (largest first).
+  final List<UnitListMember> members;
+
+  /// How the remainder after the last member is treated.
+  final UnitListMode mode;
+
+  /// The unit list alias this list came from, or null for a typed list.
+  final String? aliasName;
+
+  const UnitListNode(this.members, {required this.mode, this.aliasName});
+
+  @override
+  String toString() =>
+      'UnitList(${members.map((m) => m.text).join(';')}, $mode'
+      '${aliasName == null ? '' : ', alias: $aliasName'})';
 }

@@ -8,6 +8,7 @@ import 'package:unitary/core/domain/models/dimension.dart';
 import 'package:unitary/core/domain/models/function.dart';
 import 'package:unitary/core/domain/models/quantity.dart';
 import 'package:unitary/core/domain/models/unit.dart';
+import 'package:unitary/core/domain/models/unit_list.dart';
 import 'package:unitary/core/domain/models/unit_repository.dart';
 import 'package:unitary/core/domain/models/unit_repository_provider.dart';
 import 'package:unitary/features/browser/presentation/unit_entry_detail_screen.dart';
@@ -135,6 +136,23 @@ UnitRepository _buildRepoWithFunction() {
       params: ['x'],
       forward: 'x + 273.15',
       inverse: 'tempC - 273.15',
+    ),
+  );
+  return repo;
+}
+
+UnitRepository _buildRepoWithUnitLists() {
+  final repo = UnitRepository();
+  repo.register(const PrimitiveUnit(id: 's'));
+  repo.register(const DerivedUnit(id: 'hr', expression: '3600 s'));
+  repo.register(const DerivedUnit(id: 'min', expression: '60 s'));
+  repo.register(const DerivedUnit(id: 'sec', expression: 's'));
+  repo.registerUnitList(UnitListAlias.fromDefinition('hms', 'hr;min;sec'));
+  repo.registerUnitList(
+    UnitListAlias.fromDefinition(
+      'hm',
+      'hr;min',
+      description: 'hours and minutes',
     ),
   );
   return repo;
@@ -383,6 +401,92 @@ void main() {
       final repo = _buildRepoWithFunction();
       await _pumpScreen(tester, 'tempC', BrowseEntryKind.function, repo);
       expect(find.text('Value'), findsNothing);
+    });
+  });
+
+  group('UnitEntryDetailScreen — unit list kind', () {
+    testWidgets('shows the name section', (tester) async {
+      await _pumpScreen(
+        tester,
+        'hms',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Name'), findsOneWidget);
+      expect(find.text('hms'), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('type section shows Unit list', (tester) async {
+      await _pumpScreen(
+        tester,
+        'hms',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Type'), findsOneWidget);
+      expect(find.text('Unit list'), findsOneWidget);
+    });
+
+    testWidgets('definition section shows the definition text', (
+      tester,
+    ) async {
+      await _pumpScreen(
+        tester,
+        'hms',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Definition'), findsOneWidget);
+      expect(find.text('hr;min;sec'), findsOneWidget);
+    });
+
+    testWidgets('no Value or Aliases section', (tester) async {
+      await _pumpScreen(
+        tester,
+        'hms',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Value'), findsNothing);
+      expect(find.text('Aliases'), findsNothing);
+      expect(find.text('Description'), findsNothing);
+    });
+
+    testWidgets('description section shown when present', (tester) async {
+      await _pumpScreen(
+        tester,
+        'hm',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Description'), findsOneWidget);
+      expect(find.text('hours and minutes'), findsOneWidget);
+    });
+
+    testWidgets('sections are in order Name, Type, Description, Definition', (
+      tester,
+    ) async {
+      await _pumpScreen(
+        tester,
+        'hm',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      final ys = [
+        for (final title in ['Name', 'Type', 'Description', 'Definition'])
+          tester.getTopLeft(find.text(title)).dy,
+      ];
+      expect(ys, orderedEquals([...ys]..sort()));
+    });
+
+    testWidgets('unknown unit list shows a not-found message', (tester) async {
+      await _pumpScreen(
+        tester,
+        'nope',
+        BrowseEntryKind.unitList,
+        _buildRepoWithUnitLists(),
+      );
+      expect(find.text('Unit list not found: nope'), findsOneWidget);
     });
   });
 

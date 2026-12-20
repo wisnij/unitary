@@ -51,9 +51,10 @@ void main() {
   parsedFile.writeAsStringSync('${encoder.convert(parsed)}\n');
   final unitCount = (parsed['units'] as Map).length;
   final prefixCount = (parsed['prefixes'] as Map).length;
+  final unitListCount = (parsed['unitLists'] as Map).length;
   final unsupportedCount = (parsed['unsupported'] as Map).length;
   stdout.writeln(
-    'Wrote $unitCount units, $prefixCount prefixes, '
+    'Wrote $unitCount units, $prefixCount prefixes, $unitListCount unit lists, '
     '$unsupportedCount unsupported to ${parsedFile.path}',
   );
 }

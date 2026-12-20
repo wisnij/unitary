@@ -24,9 +24,9 @@ const double _kAreaHorizontalPadding = 16.0;
 /// The accessible label announced for a completion [entry].
 ///
 /// Composed as `"<name>, <kind>"` so a screen reader hears both the identifier
-/// and what kind of entry it is (unit / prefix / function) — information the
-/// sighted display encodes only through the trailing `-` or `(` in
-/// [completionDisplayName].  Uses [CompletionEntry.name] (not the display
+/// and what kind of entry it is (unit / prefix / function / unit list) —
+/// information the sighted display encodes only through the trailing `-` or
+/// `(` in [completionDisplayName], or not at all for a unit list.  Uses [CompletionEntry.name] (not the display
 /// text) so the spoken name carries no trailing punctuation.
 ///
 /// Written as an exhaustive `switch` with no `default`: adding a new
@@ -36,6 +36,7 @@ String completionSemanticLabel(CompletionEntry entry) =>
       CompletionEntryKind.unit => '${entry.name}, unit',
       CompletionEntryKind.prefix => '${entry.name}, prefix',
       CompletionEntryKind.function => '${entry.name}, function',
+      CompletionEntryKind.unitList => '${entry.name}, unit list',
     };
 
 /// The label shown on the chip for [entry].
@@ -44,11 +45,13 @@ String completionSemanticLabel(CompletionEntry entry) =>
 /// - Prefixes: name with a trailing `-` (`kilo-`) to signal that a unit name
 ///   follows; the dash is **not** inserted into the field.
 /// - Functions: name with a trailing `(` (`tempF(`) matching call-site style.
+/// - Unit lists: plain name (`ftin`).
 String completionDisplayName(CompletionEntry entry) =>
     switch (entry.entryKind) {
       CompletionEntryKind.unit => entry.name,
       CompletionEntryKind.prefix => '${entry.name}-',
       CompletionEntryKind.function => '${entry.name}(',
+      CompletionEntryKind.unitList => entry.name,
     };
 
 /// The text written into the field when [entry] is selected.
@@ -57,10 +60,12 @@ String completionDisplayName(CompletionEntry entry) =>
 /// - Prefixes: plain name (the trailing `-` of [completionDisplayName] is
 ///   omitted).
 /// - Functions: name with a trailing `(` matching [completionDisplayName].
+/// - Unit lists: plain name, so a `;` or `;;` terminator can follow directly.
 String completionInsertText(CompletionEntry entry) => switch (entry.entryKind) {
   CompletionEntryKind.unit => '${entry.name} ',
   CompletionEntryKind.prefix => entry.name,
   CompletionEntryKind.function => '${entry.name}(',
+  CompletionEntryKind.unitList => entry.name,
 };
 
 /// Returns a new [TextEditingValue] with the identifier ending at the current

@@ -59,6 +59,8 @@ new variant without a spoken form is a compile-time error.
   error message.
 - Conversion variants that display a reciprocal line SHALL include it in the
   spoken form after the primary result.
+- A unit list conversion that displays a rounding note SHALL include the note
+  in the spoken form after the result, so the value is heard first.
 
 #### Scenario: All variants covered
 
@@ -83,3 +85,10 @@ new variant without a spoken form is a compile-time error.
 - **WHEN** the user types `2*3` and the evaluation settles
 - **THEN** the spoken label begins with "Result: " (e.g. `Result: 6`), so the
   announcement following the input echo is heard as output, not more input
+
+#### Scenario: Rounded unit list result spoken with its note
+
+- **WHEN** the evaluation state is a `UnitListConversionResult` with result
+  `= 3 ft + 3 in + 2|8in` and rounding note `rounded down to nearest 1|8in`
+- **THEN** the spoken label is
+  `Result: equals 3 ft plus 3 in plus 2 over 8in. rounded down to nearest 1 over 8in`

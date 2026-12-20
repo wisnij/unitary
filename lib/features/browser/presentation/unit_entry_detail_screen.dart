@@ -16,7 +16,7 @@ import '../../currency/state/currency_provider.dart';
 import '../../settings/models/user_settings.dart';
 import '../../settings/state/settings_provider.dart';
 
-/// Detail page for a single unit, prefix, or function.
+/// Detail page for a single unit, prefix, function, or unit list alias.
 ///
 /// Always receives [primaryId] + [kind] — alias rows in the browse list
 /// navigate here using the alias's [BrowseEntry.primaryId], so both the
@@ -52,7 +52,8 @@ class UnitEntryDetailScreen extends StatelessWidget {
   }
 }
 
-/// Scaffold-less detail content for a unit, prefix, or function.
+/// Scaffold-less detail content for a unit, prefix, function, or unit list
+/// alias.
 ///
 /// Used both as the body of the pushed [UnitEntryDetailScreen] (compact width)
 /// and as the embedded right pane of the browser at medium/expanded widths.
@@ -122,6 +123,10 @@ class _DetailBody extends StatelessWidget {
         primaryId: primaryId,
         repo: repo,
         settings: settings,
+      ),
+      BrowseEntryKind.unitList => _UnitListDetailBody(
+        primaryId: primaryId,
+        repo: repo,
       ),
     };
   }
@@ -299,6 +304,45 @@ class _UnitDetailBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Unit list detail
+// ---------------------------------------------------------------------------
+
+/// Detail for a unit list alias: name, type, description, and definition.
+///
+/// There is no Value section, since a unit list is a conversion target rather
+/// than a quantity.
+class _UnitListDetailBody extends StatelessWidget {
+  const _UnitListDetailBody({required this.primaryId, required this.repo});
+
+  final String primaryId;
+  final UnitRepository repo;
+
+  @override
+  Widget build(BuildContext context) {
+    final alias = repo.findUnitList(primaryId);
+    if (alias == null) {
+      return Text('Unit list not found: $primaryId');
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionTitle('Name'),
+        _DetailText(alias.id, mono: true),
+        const _SectionTitle('Type'),
+        const _DetailText('Unit list'),
+        if (alias.description != null) ...[
+          const _SectionTitle('Description'),
+          _DetailText(alias.description!),
+        ],
+        const _SectionTitle('Definition'),
+        _DetailText(alias.definition, mono: true),
+      ],
     );
   }
 }

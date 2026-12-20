@@ -110,9 +110,10 @@ Stream  Nodes    Tree     (value + dimension)
 `number` (3.14, 1.5e-10, .5), `identifier` (unit and function names),
 operators (`plus`, `minus`, `times` for `*`/`×`/`·`, `divide` for `/`/`÷`/
 `per`, `divideNum` for `|`/`⁄`, `exponent` for `^`/`**`), grouping
-(`leftParen`, `rightParen`, `comma`), `inverse` (`~`, for inverse function
-application), and `eof`.  Each token carries its type, lexeme text, optional
-parsed literal value, and line/column for error reporting.
+(`leftParen`, `rightParen`, `comma`), `semicolon` (the unit list separator),
+`inverse` (`~`, for inverse function application), and `eof`.  Each token
+carries its type, lexeme text, optional parsed literal value, line/column for
+error reporting, and its 0-based offset in the source text.
 
 **Lexer** (`lexer.dart`):
 
@@ -159,6 +160,10 @@ Notable properties:
 - `parseQuery()` additionally recognizes a *bare* function name (optionally
   with `~` or a trailing `(`) as a `FunctionNameNode`, used for definition
   lookup and as a conversion target (e.g. converting to `tempF`)
+- `parseQuery()` also recognizes a unit list (any input containing `;`, or a
+  lone unit list alias name) as a `UnitListNode`; see
+  [Unit Lists](#8-unit-lists).  `parseExpression()` rejects `;`, and a unit
+  list alias name used inside an expression is a parse error
 
 **AST Node Types** (`ast.dart`):
 
@@ -172,6 +177,9 @@ Notable properties:
   application via `~`
 - `FunctionNameNode` – a bare function name used as a query or conversion
   target (not an expression)
+- `UnitListNode` – a unit list conversion target: its members (each with its
+  source text and parsed expression), its mode, and the alias name if it came
+  from one (not an expression)
 - `DefinitionRequestNode` – a definition lookup query
 
 **Evaluator:**
@@ -316,6 +324,8 @@ dimension and bounds checking), `call()`, and optional `callInverse()`.
 
 Functions are registered in and looked up from the `UnitRepository` alongside
 units and prefixes; name collisions are rejected at registration time.
+Unit list aliases (see [Unit Lists](#8-unit-lists)) have a namespace of their
+own, checked against the other three in both directions.
 
 ### 4. Unit Database
 
@@ -332,13 +342,16 @@ assets/units/units.json   ←  assets/units/units-supplementary.json
 lib/core/domain/data/predefined_units.dart  (generated Dart)
 ~~~~
 
-- `units.json` holds the full merged database (7471 units, 125 prefixes, 88
-  dimension labels) as data; `units-supplementary.json` holds project-owned
-  additions and overrides.
+- `units.json` holds the full merged database (7471 units, 125 prefixes, 15
+  unit list aliases, 88 dimension labels) as data; `units-supplementary.json`
+  holds project-owned additions and overrides.  The importer reads
+  `!unitlist` directives into the `unitLists` section, and rejects a
+  definition with no `;`, a trailing `;`, an empty member, or a member that
+  names another alias.
 - The generated `predefined_units.dart` registers everything into a
   `UnitRepository` in plain Dart (`registerPredefinedUnits()`,
-  `registerDefinedFunctions()`), so app startup involves no JSON parsing or
-  asset I/O for units.
+  `registerDefinedFunctions()`, `registerUnitLists()`), so app startup
+  involves no JSON parsing or asset I/O for units.
 - Pre-commit hooks re-run both tools when their inputs change, keeping the
   generated files in sync with the sources.
 
@@ -392,6 +405,41 @@ Pages are kept alive in an `IndexedStack` and use a shared `TwoPaneLayout`
 for their split views (freeform history pane, worksheet template list,
 browser detail pane).
 
+### 8. Unit Lists
+
+A unit list is a conversion target written as unit expressions separated by
+`;`, such as `ft;in;1|8 in`, as in GNU Units.  The input is broken down into
+whole counts of each member in turn, and the result is shown as a sum:
+converting `1 m` gives `3 ft + 3 in + 2.9606299 × 1|8 in`.  Unit lists are
+only allowed in the freeform "Convert to" field.
+
+- **Modes** (`unit_list.dart`, `UnitListMode`): a plain list gives the last
+  member the fractional remainder.  One trailing `;` (repeat-last) gives the
+  last member a whole count and then the fractional remainder.  Two trailing
+  `;` (round-down, a Unitary extension) discards the remainder, and the
+  result display shows a "rounded down to nearest …" notice, also when
+  every count rounds down to zero.
+- **Aliases** (`UnitListAlias`): the 15 `!unitlist` definitions from GNU
+  Units (such as `ftin`, `hms`, `usvol`) are registered in their own
+  repository namespace and looked up by exact name.  An alias may be used
+  alone as a conversion target, optionally followed by `;` or `;;`.  Entered
+  alone in the "Convert from" field, it shows its definition.
+- **Breakdown** (`services/unit_list_breakdown.dart`, `breakDownUnitList()`):
+  checks that every member is conformable with the first, and the input with
+  the first, then computes the counts.  A count or remainder within
+  `|input| × 10^(−precision)` of a whole number or zero is treated as one,
+  so floating-point error is not shown, and zero parts are left out.
+- **Formatting** (`formatUnitListResult()` in `quantity_formatter.dart`):
+  joins the parts with ` + ` (or ` - ` after a leading `-` for a negative
+  input).  A whole count k of a member `1|d` is written as `k|d` when
+  0 < k < d and the member contains no `+`, `-`, `^`, or `**`, so
+  `2 × 1|8 in` shows as `2|8 in` and no improper fraction appears.  Any
+  other count is written before the member, as in `0 × 1|8 in` or
+  `3 (1|8 in + 1 mm)`.
+- **UI**: unit list aliases appear in the browser (grouped by their first
+  member's dimension) and in completion suggestions, and the freeform key
+  panel has a `;` key.
+
 
 State Management
 ----------------
@@ -430,7 +478,7 @@ lib/
 │       │                      #   UnitRepository, functions, browse/completion
 │       ├── parser/            # token, lexer, parser, ast, expression_parser
 │       ├── completion/        # token_at_cursor
-│       ├── services/          # reduce()
+│       ├── services/          # reduce(), unit list breakdown
 │       ├── data/              # generated predefined_units.dart, builtin functions
 │       └── errors.dart        # UnitaryException hierarchy
 ├── features/

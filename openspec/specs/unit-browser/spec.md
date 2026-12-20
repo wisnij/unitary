@@ -9,10 +9,14 @@ dimension-grouped views, with search filtering and navigation to detail pages.
 ## Requirements
 
 ### Requirement: Browse catalog contents
-The browser SHALL display every registered unit, prefix, and function from the
-`UnitRepository`, including all aliases.  Each alias SHALL appear as its own
-separate row, visually distinguished from primary entries.  The catalog SHALL
-be built from `UnitRepository.buildBrowseCatalog()`.
+The browser SHALL display every registered unit, prefix, function, and unit
+list alias from the `UnitRepository`, including all aliases.  Each alias SHALL
+appear as its own separate row, visually distinguished from primary entries.
+The catalog SHALL be built from `UnitRepository.buildBrowseCatalog()`.
+
+A unit list alias SHALL be a `BrowseEntryKind.unitList` entry.  Its dimension,
+used by the dimension view, SHALL be the resolved dimension of its first
+member.
 
 #### Scenario: Primary unit appears in list
 - **WHEN** the browser is open
@@ -38,6 +42,15 @@ be built from `UnitRepository.buildBrowseCatalog()`.
 - **THEN** registered functions and prefixes (including their aliases) also
   appear in the list
 
+#### Scenario: Unit list aliases are included
+- **WHEN** the browser is open
+- **THEN** every registered unit list alias (e.g. `ftin`, `hms`) appears in
+  the list
+
+#### Scenario: Unit list alias is grouped by its first member's dimension
+- **WHEN** the dimension view is active
+- **THEN** `ftin` appears in the length group and `hms` in the time group
+
 ---
 
 ### Requirement: Entry row display
@@ -48,7 +61,7 @@ The displayed name SHALL be decorated based on entry kind:
 - **Prefix entries** — name followed by a trailing dash (e.g. `"kilo-"`)
 - **Function entries with parameters** — name followed by a parenthesized
   parameter list (e.g. `"circlearea(r)"`, `"interp(x, x0, x1, y0, y1)"`)
-- **All other entries** — name unchanged
+- **All other entries** (including unit list aliases) — name unchanged
 
 The title SHALL be:
 - The decorated name for non-alias entries
@@ -60,6 +73,7 @@ The summary line SHALL be:
 - `[primitive unit]` for primitive units
 - `[function]` for non-piecewise functions
 - `[piecewise linear function]` for `PiecewiseFunction` instances
+- The definition text for unit list aliases (e.g. `ft;in;1|8 in`)
 
 #### Scenario: Derived unit row
 - **WHEN** a derived unit entry is rendered
@@ -77,7 +91,9 @@ The summary line SHALL be:
 - **WHEN** a `PiecewiseFunction` entry is rendered
 - **THEN** the summary line shows `[piecewise linear function]`
 
----
+#### Scenario: Unit list row
+- **WHEN** the unit list alias `ftin` is rendered
+- **THEN** the title is `ftin` and the summary line is `ft;in;1|8 in`
 
 ### Requirement: Alphabetical view
 In the alphabetical view the catalog SHALL be displayed as a grouped list

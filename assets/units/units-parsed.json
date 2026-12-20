@@ -79734,5 +79734,142 @@
       "target": "micro"
     }
   },
+  "unitLists": {
+    "uswt": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist uswt lb;oz",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8940
+      },
+      "definition": "lb;oz"
+    },
+    "hms": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist hms hr;min;sec",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8941
+      },
+      "definition": "hr;min;sec"
+    },
+    "time": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist time year;day;hr;min;sec",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8942
+      },
+      "definition": "year;day;hr;min;sec"
+    },
+    "dms": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist dms deg;arcmin;arcsec",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8943
+      },
+      "definition": "deg;arcmin;arcsec"
+    },
+    "ftin": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin ft;in;1|8 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8944
+      },
+      "definition": "ft;in;1|8 in"
+    },
+    "ftin1": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin1 ft;in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8945
+      },
+      "definition": "ft;in"
+    },
+    "ftin2": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin2 ft;in;1|2 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8946
+      },
+      "definition": "ft;in;1|2 in"
+    },
+    "ftin4": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin4 ft;in;1|4 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8947
+      },
+      "definition": "ft;in;1|4 in"
+    },
+    "ftin8": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin8 ft;in;1|8 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8948
+      },
+      "definition": "ft;in;1|8 in"
+    },
+    "ftin16": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin16 ft;in;1|16 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8949
+      },
+      "definition": "ft;in;1|16 in"
+    },
+    "ftin32": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin32 ft;in;1|32 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8950
+      },
+      "definition": "ft;in;1|32 in"
+    },
+    "ftin64": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist ftin64 ft;in;1|64 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8951
+      },
+      "definition": "ft;in;1|64 in"
+    },
+    "inchfine": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist inchfine in;1|8 in;1|16 in;1|32 in;1|64 in",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8952
+      },
+      "definition": "in;1|8 in;1|16 in;1|32 in;1|64 in"
+    },
+    "by2": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist by2 1;1|2;1|4;1|8;1|16;1|32;1|64;1|128;1|256",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8953
+      },
+      "definition": "1;1|2;1|4;1|8;1|16;1|32;1|64;1|128;1|256"
+    },
+    "usvol": {
+      "type": "unit_list",
+      "gnuUnitsSource": "!unitlist usvol cup;3|4 cup;2|3 cup;1|2 cup;1|3 cup;1|4 cup; tbsp;tsp;1|2 tsp;1|4 tsp;1|8 tsp",
+      "source": {
+        "file": "assets/units/definitions.units",
+        "line": 8954
+      },
+      "definition": "cup;3|4 cup;2|3 cup;1|2 cup;1|3 cup;1|4 cup;tbsp;tsp;1|2 tsp;1|4 tsp;1|8 tsp"
+    }
+  },
   "unsupported": {}
 }

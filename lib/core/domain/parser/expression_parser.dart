@@ -35,12 +35,14 @@ class ExpressionParser {
   ExpressionNode parseExpression(String input) =>
       Parser(tokenize(input), repo: repo).parseExpression();
 
-  /// Lex and parse an input that may be an expression or a bare function name.
+  /// Lex and parse a query: a unit list, a bare function, unit, or prefix
+  /// name, or an expression.
   ///
-  /// Returns a [FunctionNameNode] when the input is exactly a bare known-
-  /// function identifier (optionally preceded by `~`).  Otherwise delegates
-  /// to [Parser.parseExpression] and returns the resulting [ExpressionNode].
-  ///
+  /// Returns a [UnitListNode] for a unit list or a unit list alias name, a
+  /// [FunctionNameNode] for a bare known-function name (optionally preceded
+  /// by `~`), a [DefinitionRequestNode] for a bare unit, prefix+unit, or
+  /// prefix name, and otherwise the [ExpressionNode] from
+  /// [Parser.parseExpression].  See [Parser.parseQuery] for the details.
   ASTNode parseQuery(String input) =>
       Parser(tokenize(input), repo: repo).parseQuery();
 

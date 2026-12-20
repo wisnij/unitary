@@ -428,7 +428,18 @@ class _FreeformScreenState extends ConsumerState<FreeformScreen> {
 }
 
 /// Ordered list of symbols shown in the freeform key panel.
-const freeformKeyPanelSymbols = ['^', '*', '/', '|', '+', '-', '~', '(', ')'];
+const freeformKeyPanelSymbols = [
+  '^',
+  '*',
+  '/',
+  '|',
+  '+',
+  '-',
+  '~',
+  '(',
+  ')',
+  ';',
+];
 
 /// Accessible labels for the freeform key panel symbols, keyed by glyph.
 ///
@@ -448,6 +459,7 @@ const freeformKeyPanelLabels = <String, String>{
   '~': 'inverse',
   '(': 'open parenthesis',
   ')': 'close parenthesis',
+  ';': 'unit list separator',
 };
 
 /// Supplementary symbol key panel displayed above the system keyboard.

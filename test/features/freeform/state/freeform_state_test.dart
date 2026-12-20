@@ -135,6 +135,14 @@ void main() {
           formattedReciprocal: '= (1 / 0.44704) s/m',
           outputUnit: 's/m',
         ),
+        const UnitListConversionResult(
+          formattedResult: '= 3 ft + 3 in + 2|8in',
+          roundingNote: 'rounded down to nearest 1|8in',
+        ),
+        const UnitListDefinitionResult(
+          label: 'ftin =',
+          definition: 'ft;in;1|8 in',
+        ),
         const EvaluationError(message: 'error'),
       ];
 
@@ -148,6 +156,8 @@ void main() {
           FunctionDefinitionResult() => 'function-definition',
           FunctionConversionResult() => 'function-conversion',
           ReciprocalConversionSuccess() => 'reciprocal-conversion',
+          UnitListConversionResult() => 'unit-list-conversion',
+          UnitListDefinitionResult() => 'unit-list-definition',
           EvaluationError() => 'error',
         };
         expect(label, isNotEmpty);

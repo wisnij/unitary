@@ -78,11 +78,16 @@ void main() {
       // guard from the exhaustive switch in completionSemanticLabel).
       for (final kind in CompletionEntryKind.values) {
         final label = completionSemanticLabel(_entry('foo', kind));
+        // The kind is spoken as words: `unitList` is "unit list".
+        final kindWords = kind.name.replaceAllMapped(
+          RegExp('[A-Z]'),
+          (m) => ' ${m[0]!.toLowerCase()}',
+        );
         expect(label, contains('foo'), reason: 'label "$label" missing name');
         expect(
           label,
-          contains(kind.name),
-          reason: 'label "$label" missing kind word "${kind.name}"',
+          contains(kindWords),
+          reason: 'label "$label" missing kind words "$kindWords"',
         );
       }
     });
@@ -97,6 +102,10 @@ void main() {
         completionSemanticLabel(_entry('tempC', CompletionEntryKind.function)),
         'tempC, function',
       );
+      expect(
+        completionSemanticLabel(_entry('ftin', CompletionEntryKind.unitList)),
+        'ftin, unit list',
+      );
     });
 
     test('display names are annotated by kind', () {
@@ -109,6 +118,10 @@ void main() {
         completionDisplayName(_entry('tempC', CompletionEntryKind.function)),
         'tempC(',
       );
+      expect(
+        completionDisplayName(_entry('ftin', CompletionEntryKind.unitList)),
+        'ftin',
+      );
     });
 
     test('insert text is specific to the kind', () {
@@ -120,6 +133,10 @@ void main() {
       expect(
         completionInsertText(_entry('tempC', CompletionEntryKind.function)),
         'tempC(',
+      );
+      expect(
+        completionInsertText(_entry('ftin', CompletionEntryKind.unitList)),
+        'ftin',
       );
     });
   });

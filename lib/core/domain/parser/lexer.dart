@@ -13,9 +13,10 @@ const Set<String> _identifierExcludedChars = {
   '^',
   '(', ')',
   ',',
+  ';',
   '~',
   // Additional excluded characters (not operator tokens, but invalid in unit names)
-  '[', ']', '{', '}', '<', '=', '>', ';',
+  '[', ']', '{', '}', '<', '=', '>',
 };
 
 /// Converts an input string into a list of [Token]s.
@@ -45,7 +46,9 @@ class Lexer {
       _scanToken();
     }
 
-    _tokens.add(Token(TokenType.eof, '', null, _line, _column));
+    _tokens.add(
+      Token(TokenType.eof, '', null, _line, _column, offset: _source.length),
+    );
     return _tokens;
   }
 
@@ -59,6 +62,7 @@ class Lexer {
   /// LPAR       = "("
   /// RPAR       = ")"
   /// COMMA      = ","
+  /// SEMICOLON  = ";"
   /// INVERSE    = "~"
   /// ```
   void _scanToken() {
@@ -68,53 +72,158 @@ class Lexer {
 
     switch (c) {
       case '+':
-        _tokens.add(Token(TokenType.plus, '+', null, startLine, startColumn));
+        _tokens.add(
+          Token(
+            TokenType.plus,
+            '+',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
       case '-':
       case '\u2012': // ‒ figure dash
       case '\u2013': // – en dash
       case '\u2212': // − minus sign
-        _tokens.add(Token(TokenType.minus, c, null, startLine, startColumn));
+        _tokens.add(
+          Token(
+            TokenType.minus,
+            c,
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
       case '*':
         if (!_isAtEnd() && _peek() == '*') {
           _advance();
           _tokens.add(
-            Token(TokenType.exponent, '**', null, startLine, startColumn),
+            Token(
+              TokenType.exponent,
+              '**',
+              null,
+              startLine,
+              startColumn,
+              offset: _start,
+            ),
           );
         } else {
           _tokens.add(
-            Token(TokenType.times, '*', null, startLine, startColumn),
+            Token(
+              TokenType.times,
+              '*',
+              null,
+              startLine,
+              startColumn,
+              offset: _start,
+            ),
           );
         }
       case '\u00B7': // · middle dot
       case '\u00D7': // × multiplication sign
       case '\u22C5': // ⋅ dot operator
       case '\u2A09': // ⨉ N-ary times operator
-        _tokens.add(Token(TokenType.times, c, null, startLine, startColumn));
+        _tokens.add(
+          Token(
+            TokenType.times,
+            c,
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
       case '/':
       case '\u00F7': // ÷ division sign
-        _tokens.add(Token(TokenType.divide, c, null, startLine, startColumn));
+        _tokens.add(
+          Token(
+            TokenType.divide,
+            c,
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
       case '|':
       case '\u2044': // ⁄ fraction slash
         _tokens.add(
-          Token(TokenType.divideNum, c, null, startLine, startColumn),
+          Token(
+            TokenType.divideNum,
+            c,
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
         );
       case '^':
         _tokens.add(
-          Token(TokenType.exponent, '^', null, startLine, startColumn),
+          Token(
+            TokenType.exponent,
+            '^',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
         );
       case '(':
         _tokens.add(
-          Token(TokenType.leftParen, '(', null, startLine, startColumn),
+          Token(
+            TokenType.leftParen,
+            '(',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
         );
       case ')':
         _tokens.add(
-          Token(TokenType.rightParen, ')', null, startLine, startColumn),
+          Token(
+            TokenType.rightParen,
+            ')',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
         );
       case ',':
-        _tokens.add(Token(TokenType.comma, ',', null, startLine, startColumn));
+        _tokens.add(
+          Token(
+            TokenType.comma,
+            ',',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
+      case ';':
+        _tokens.add(
+          Token(
+            TokenType.semicolon,
+            ';',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
+        );
       case '~':
         _tokens.add(
-          Token(TokenType.inverse, '~', null, startLine, startColumn),
+          Token(
+            TokenType.inverse,
+            '~',
+            null,
+            startLine,
+            startColumn,
+            offset: _start,
+          ),
         );
       case '.':
         if (!_isAtEnd() && _isDigit(_peek())) {
@@ -187,7 +296,16 @@ class Lexer {
 
     final lexeme = _source.substring(_start, _current);
     final value = double.parse(lexeme);
-    _tokens.add(Token(TokenType.number, lexeme, value, startLine, startColumn));
+    _tokens.add(
+      Token(
+        TokenType.number,
+        lexeme,
+        value,
+        startLine,
+        startColumn,
+        offset: _start,
+      ),
+    );
   }
 
   /// ```
@@ -212,10 +330,26 @@ class Lexer {
 
     if (lexeme == 'per') {
       // Handle as a different spelling of the / operator
-      _tokens.add(Token(TokenType.divide, 'per', null, startLine, startColumn));
+      _tokens.add(
+        Token(
+          TokenType.divide,
+          'per',
+          null,
+          startLine,
+          startColumn,
+          offset: _start,
+        ),
+      );
     } else {
       _tokens.add(
-        Token(TokenType.identifier, lexeme, lexeme, startLine, startColumn),
+        Token(
+          TokenType.identifier,
+          lexeme,
+          lexeme,
+          startLine,
+          startColumn,
+          offset: _start,
+        ),
       );
     }
   }

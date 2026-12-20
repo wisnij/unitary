@@ -122,6 +122,38 @@ class ReciprocalConversionSuccess extends EvaluationResult {
   });
 }
 
+/// Conversion to a unit list succeeded.
+///
+/// [formattedResult] is the sum of parts, pre-formatted with a leading
+/// `"= "` (e.g. `"= 3 ft + 3 in + 2|8in"`).  [roundingNote] is the note
+/// shown when a remainder was discarded (e.g.
+/// `"rounded down to nearest 1|8in"`), or `null` otherwise.
+class UnitListConversionResult extends EvaluationResult {
+  final String formattedResult;
+  final String? roundingNote;
+
+  const UnitListConversionResult({
+    required this.formattedResult,
+    this.roundingNote,
+  });
+}
+
+/// Bare unit list alias name in input field — shows the alias's definition.
+///
+/// [label] is the pre-formatted display label (e.g. `"ftin ="`), and
+/// [definition] the alias's definition text (e.g. `"ft;in;1|8 in"`).  Kept
+/// separate from [FunctionDefinitionResult], although it renders the same
+/// way, because a unit list is not a function.
+class UnitListDefinitionResult extends EvaluationResult {
+  final String label;
+  final String definition;
+
+  const UnitListDefinitionResult({
+    required this.label,
+    required this.definition,
+  });
+}
+
 /// Evaluation failed with an error message.
 class EvaluationError extends EvaluationResult {
   final String message;
@@ -141,8 +173,10 @@ bool conformableBrowseEnabled(EvaluationResult result) {
     UnitDefinitionResult() => true,
     FunctionConversionResult() => true,
     ReciprocalConversionSuccess() => true,
+    UnitListConversionResult() => true,
     EvaluationIdle() => false,
     EvaluationError() => false,
     FunctionDefinitionResult() => false,
+    UnitListDefinitionResult() => false,
   };
 }

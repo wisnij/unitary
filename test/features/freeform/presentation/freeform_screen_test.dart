@@ -1055,7 +1055,7 @@ void main() {
     const symbols = freeformKeyPanelSymbols;
 
     testWidgets(
-      'key panel contains all 9 symbols when Convert-from is focused',
+      'key panel contains all 10 symbols when Convert-from is focused',
       (tester) async {
         await tester.pumpWidget(buildApp());
         await tester.tap(find.widgetWithText(TextField, 'Convert from'));
@@ -1073,7 +1073,7 @@ void main() {
     );
 
     testWidgets(
-      'key panel contains all 9 symbols when Convert-to is focused',
+      'key panel contains all 10 symbols when Convert-to is focused',
       (tester) async {
         await tester.pumpWidget(buildApp());
         await tester.tap(
@@ -1090,6 +1090,14 @@ void main() {
         }
       },
     );
+
+    test('the panel has ten keys in order, with ; last', () {
+      expect(symbols, ['^', '*', '/', '|', '+', '-', '~', '(', ')', ';']);
+    });
+
+    test('the ; key is labelled "unit list separator"', () {
+      expect(freeformKeyPanelLabels[';'], 'unit list separator');
+    });
 
     test('every key panel symbol has a non-empty, non-glyph label', () {
       // Coverage guard: a symbol added to freeformKeyPanelSymbols without a
@@ -1220,6 +1228,24 @@ void main() {
         find.widgetWithText(TextField, 'km('),
       );
       expect(outputField.controller?.text, 'km(');
+    });
+
+    testWidgets('tapping ; inserts a semicolon in Convert-to', (tester) async {
+      await tester.pumpWidget(buildApp());
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Convert to (optional)'),
+        'ft',
+      );
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(TextButton, ';'));
+      await tester.pump();
+
+      final outputField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'ft;'),
+      );
+      expect(outputField.controller?.text, 'ft;');
+      expect(outputField.controller?.selection.baseOffset, 3);
     });
 
     testWidgets('tapping a symbol replaces selected text', (tester) async {

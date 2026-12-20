@@ -103,6 +103,23 @@ class Dimension {
   /// exponents), meaning quantities with these dimensions are conformable.
   bool isConformableWith(Dimension other) => this == other;
 
+  /// Whether this dimension is conformable with [other] once the unit IDs in
+  /// [ignoredIds] are removed from both.
+  ///
+  /// Conversions pass the repository's dimensionless primitive IDs (such as
+  /// radian and steradian), so that `deg` converts to a plain number.
+  bool isConformableIgnoring(Dimension other, Set<String> ignoredIds) {
+    if (isConformableWith(other)) {
+      return true;
+    }
+    if (ignoredIds.isEmpty) {
+      return false;
+    }
+    return removeDimensions(
+      ignoredIds,
+    ).isConformableWith(other.removeDimensions(ignoredIds));
+  }
+
   /// Whether this dimension is the exact reciprocal of [other] (all exponents
   /// of [other] negated), meaning a reciprocal conversion is possible.
   bool isReciprocalOf(Dimension other) => this == other.power(-1);

@@ -192,9 +192,9 @@ Map<String, List<String>> resolveFunctionAliases(
 
 /// Generates predefined_units.dart source from a units JSON map.
 ///
-/// [unitsJson] must have three sections: `'units'`, `'prefixes'`,
-/// `'unsupported'`. Each section maps unit id to entry data (no `id` field
-/// inside the entry body).
+/// [unitsJson] has the sections `'units'`, `'prefixes'`, `'unitLists'`, and
+/// `'unsupported'` (a missing section is treated as empty). Each section maps
+/// an id to entry data (no `id` field inside the entry body).
 String generateDartCode(Map<String, dynamic> unitsJson) {
   // Resolve alias chains within each namespace independently.
   final (extraUnitAliases, extraPrefixAliases) = resolveAliasChains(unitsJson);
@@ -286,6 +286,12 @@ String generateDartCode(Map<String, dynamic> unitsJson) {
     }
   }
 
+  // Collect unit list aliases.
+  final rawUnitLists = unitsJson['unitLists'];
+  final unitListEntries = rawUnitLists == null
+      ? <String, dynamic>{}
+      : Map<String, dynamic>.from(rawUnitLists as Map);
+
   final buf = StringBuffer();
 
   // File header.
@@ -299,10 +305,16 @@ String generateDartCode(Map<String, dynamic> unitsJson) {
   if (needsFunctionImports) {
     buf.writeln("import '../models/function.dart';");
     buf.writeln("import '../models/unit.dart';");
+    if (unitListEntries.isNotEmpty) {
+      buf.writeln("import '../models/unit_list.dart';");
+    }
     buf.writeln("import '../models/unit_repository.dart';");
     buf.writeln("import '../parser/expression_parser.dart';");
   } else {
     buf.writeln("import '../models/unit.dart';");
+    if (unitListEntries.isNotEmpty) {
+      buf.writeln("import '../models/unit_list.dart';");
+    }
     buf.writeln("import '../models/unit_repository.dart';");
   }
   buf.writeln();
@@ -385,7 +397,43 @@ String generateDartCode(Map<String, dynamic> unitsJson) {
     buf.writeln('}');
   }
 
+  // Unit list alias registration (always emitted, since
+  // UnitRepository.withPredefinedUnits calls it).
+  buf.writeln();
+  buf.writeln('/// Registers all unit list aliases into the given [repo].');
+  buf.writeln(
+    '/// Must be called after units, prefixes, and functions are registered,',
+  );
+  buf.writeln('/// so that name collisions with them are detected.');
+  buf.writeln('void registerUnitLists(UnitRepository repo) {');
+  for (final entry in unitListEntries.entries) {
+    _emitUnitList(
+      buf,
+      entry.key,
+      Map<String, dynamic>.from(entry.value as Map),
+    );
+  }
+  buf.writeln('}');
+
   return buf.toString();
+}
+
+/// Emits a single unit list alias registration into [buf].
+void _emitUnitList(StringBuffer buf, String id, Map<String, dynamic> entry) {
+  final definition = entry['definition'] as String;
+  final members = [for (final m in definition.split(';')) m.trim()];
+  final description = entry['description'] as String?;
+
+  buf.writeln('  repo.registerUnitList(');
+  buf.writeln('    const UnitListAlias(');
+  buf.writeln('      id: ${_q(id)},');
+  buf.writeln('      definition: ${_q(definition)},');
+  buf.writeln('      members: [${members.map(_q).join(', ')}],');
+  if (description != null && description.isNotEmpty) {
+    buf.writeln('      description: ${_q(description)},');
+  }
+  buf.writeln('    ),');
+  buf.writeln('  );');
 }
 
 /// Emits a single unit registration into [buf].

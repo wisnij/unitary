@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../shared/utils/quantity_formatter.dart';
 import '../../data/idle_examples.dart';
 import '../../state/freeform_state.dart';
+import 'result_notice.dart';
 
 /// The spoken form of [result], used as the accessible label of the
 /// live-region result display so a screen reader announces each settled
@@ -41,6 +42,11 @@ String resultSpeechLabel(EvaluationResult result) {
       'Result: reciprocal conversion. ${formatSpeech(reciprocalInputLabel)}. '
           '${formatSpeech(formattedResult)}. '
           '${formatSpeech(formattedReciprocal)}',
+    UnitListConversionResult(:final formattedResult, :final roundingNote) =>
+      'Result: ${formatSpeech(formattedResult)}'
+          '${roundingNote == null ? '' : '. ${formatSpeech(roundingNote)}'}',
+    UnitListDefinitionResult(:final label, :final definition) =>
+      'Result: ${formatSpeech('$label $definition')}',
     EvaluationError(:final message) => 'Error: $message',
   };
 }
@@ -229,23 +235,7 @@ class ResultDisplay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: colorScheme.tertiary,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'reciprocal conversion',
-                    style: TextStyle(
-                      color: colorScheme.tertiary,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
+              const ResultNotice('reciprocal conversion'),
               const SizedBox(height: 4),
               Text(
                 reciprocalInputLabel,
@@ -275,6 +265,52 @@ class ResultDisplay extends StatelessWidget {
           ),
           colorScheme.primary,
         ),
+      UnitListConversionResult(:final formattedResult, :final roundingNote) => (
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (roundingNote != null) ...[
+              ResultNotice(roundingNote),
+              const SizedBox(height: 4),
+            ],
+            Text(
+              formattedResult,
+              style: TextStyle(
+                color: colorScheme.primary,
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        colorScheme.primary,
+      ),
+      UnitListDefinitionResult(:final label, :final definition) => (
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              definition,
+              style: TextStyle(
+                color: colorScheme.primary,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        colorScheme.primary,
+      ),
       EvaluationError(:final message) => (
         Row(
           children: [

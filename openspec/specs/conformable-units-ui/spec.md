@@ -46,6 +46,8 @@ The button SHALL be **enabled** for:
 - `UnitDefinitionResult` — the user typed a bare unit name (e.g. `byte`)
 - `FunctionConversionResult` — a function was applied to a value
 - `ReciprocalConversionSuccess` — a reciprocal conversion was performed
+- `UnitListConversionResult` — a conversion to a unit list (the input is an
+  ordinary quantity)
 
 The button SHALL be **disabled** for:
 
@@ -53,6 +55,8 @@ The button SHALL be **disabled** for:
 - `EvaluationError` — the expression failed to evaluate
 - `FunctionDefinitionResult` — a bare function name (no fixed-dimension
   quantity)
+- `UnitListDefinitionResult` — a bare unit list alias name (it does not
+  evaluate as an expression)
 
 Because `EvaluationResult` is `sealed`, the Dart compiler enforces exhaustive
 coverage of the `switch`; any future subtype that is not explicitly handled will
@@ -83,6 +87,11 @@ produce a compile error.
 - **WHEN** `freeformProvider` holds `ReciprocalConversionSuccess`
 - **THEN** the conformable-units button is enabled
 
+#### Scenario: Button is enabled after a unit list conversion
+
+- **WHEN** `freeformProvider` holds `UnitListConversionResult`
+- **THEN** the conformable-units button is enabled
+
 #### Scenario: Button is disabled when input is idle
 
 - **WHEN** `freeformProvider` holds `EvaluationIdle`
@@ -96,6 +105,11 @@ produce a compile error.
 #### Scenario: Button is disabled for a bare function definition result
 
 - **WHEN** `freeformProvider` holds `FunctionDefinitionResult` (e.g. the user typed `tempC`)
+- **THEN** the conformable-units button is disabled
+
+#### Scenario: Button is disabled for a unit list definition result
+
+- **WHEN** `freeformProvider` holds `UnitListDefinitionResult` (e.g. the user typed `ftin`)
 - **THEN** the conformable-units button is disabled
 
 ### Requirement: Pressing the button force-evaluates then opens the modal

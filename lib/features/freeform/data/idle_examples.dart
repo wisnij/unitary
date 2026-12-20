@@ -33,7 +33,7 @@ class FreeformExample {
 ///
 /// The list covers a range of features: unit conversions, SI prefixes,
 /// physical constants, defined functions, compound expressions, rational-number
-/// syntax, and two-field conversions.
+/// syntax, two-field conversions, and unit lists.
 const List<FreeformExample> idleExamples = [
   FreeformExample(
     // fine structure constant
@@ -90,9 +90,24 @@ const List<FreeformExample> idleExamples = [
     outputExpression: 'cm',
   ),
   FreeformExample(
-    // 5K run distance
+    // 5K run distance, to the nearest foot
     inputExpression: '5 km',
-    outputExpression: 'miles',
+    outputExpression: 'miles;ft;;',
+  ),
+  FreeformExample(
+    // length of the Harvard Bridge
+    inputExpression: '2035 ft',
+    outputExpression: 'smoot;ft;in',
+  ),
+  FreeformExample(
+    // length of a day on Mars
+    inputExpression: 'marsday',
+    outputExpression: 'time',
+  ),
+  FreeformExample(
+    // one radian in degrees, minutes, and seconds
+    inputExpression: 'radian',
+    outputExpression: 'dms',
   ),
   FreeformExample(
     // a common speed limit

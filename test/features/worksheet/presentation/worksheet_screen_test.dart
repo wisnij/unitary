@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:unitary/features/worksheet/data/predefined_worksheets.dart';
+import 'package:unitary/features/worksheet/presentation/widgets/unit_list_field.dart';
 import 'package:unitary/features/worksheet/presentation/worksheet_screen.dart';
 import 'package:unitary/features/worksheet/state/worksheet_provider.dart';
 import 'package:unitary/shared/readable_width.dart';
@@ -12,12 +13,9 @@ import 'package:unitary/shared/readable_width.dart';
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/repository_overrides.dart';
 
-// Note: the "Label and input column widths" requirement in the worksheet-ui
-// spec (minimum 130 dp label column, 12 em input minimum, equal-width inputs)
-// is enforced via Flutter's Table + IntrinsicColumnWidth layout.  Font metrics
-// in the headless test environment do not match device rendering, so these
-// constraints are verified through manual testing on device rather than
-// automated widget tests.
+// Note: the test font gives every glyph a width of 1 em, so label widths are
+// deterministic here but differ from device rendering.  The label column
+// tests below rely only on relative widths.
 
 void main() {
   late TestRepositories repos;
@@ -529,6 +527,230 @@ void main() {
       expect(lastClipboardText(), isNull);
 
       handle.dispose();
+    });
+  });
+
+  group('WorksheetScreen alignment', () {
+    testWidgets('numeric values are right-aligned', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '1');
+      await tester.pump();
+
+      final fields = tester.widgetList<TextField>(find.byType(TextField));
+      for (final field in fields.take(5)) {
+        expect(field.textAlign, TextAlign.right);
+      }
+    });
+
+    testWidgets('error text is left-aligned', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'temperature');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '-1');
+      await tester.pump();
+
+      final fields = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .toList();
+      expect(fields[0].textAlign, TextAlign.right); // Kelvin, valid
+      expect(fields[1].textAlign, TextAlign.left); // Celsius, error
+    });
+  });
+
+  group('WorksheetScreen label column', () {
+    double labelColumnWidth(WidgetTester tester) =>
+        tester.getTopLeft(find.byType(TextField).first).dx -
+        tester.getTopLeft(find.byType(Table)).dx -
+        8; // spacer column
+
+    testWidgets('a short-label template has a column narrower than 130 dp', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'digital-storage');
+      await tester.pumpAndSettle();
+
+      // The widest label is 8 glyphs at 14 dp in the test font.
+      expect(labelColumnWidth(tester), lessThan(130));
+    });
+
+    testWidgets('a long-label template is capped at the maximum', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'currency');
+      await tester.pumpAndSettle();
+
+      // "United States dollar" would need 280 dp; the cap is 200 dp.
+      expect(labelColumnWidth(tester), closeTo(200, 0.5));
+    });
+
+    testWidgets('all plain fields are equally wide', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'digital-storage');
+      await tester.pumpAndSettle();
+
+      final widths = {
+        for (final element in find.byType(TextField).evaluate())
+          tester.getSize(find.byWidget(element.widget)).width,
+      };
+      expect(widths, hasLength(1));
+    });
+  });
+
+  group('WorksheetScreen label long press', () {
+    // Length rows: 3 = in, 4 = ft, 5 = ft;in.
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(WorksheetScreen)));
+
+    List<String> lengthTexts(WidgetTester tester) {
+      final template = predefinedWorksheets.firstWhere((t) => t.id == 'length');
+      return [
+        for (final v in containerOf(
+          tester,
+        ).read(worksheetProvider).valuesFor('length', template.rows.length))
+          v.text,
+      ];
+    }
+
+    testWidgets('transfers between plain rows', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      containerOf(
+        tester,
+      ).read(worksheetProvider.notifier).onRowChanged('length', 4, '1');
+      await tester.pump();
+
+      await tester.longPress(find.text('inch'));
+      await tester.pump();
+
+      expect(lengthTexts(tester)[3], '1');
+      expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 3);
+    });
+
+    testWidgets('is a no-op on a unit list row', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      containerOf(
+        tester,
+      ).read(worksheetProvider.notifier).onRowChanged('length', 4, '1');
+      await tester.pump();
+
+      await tester.longPress(find.text('foot-inch'));
+      await tester.pump();
+
+      expect(lengthTexts(tester)[5], '1;0');
+      expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 4);
+    });
+
+    testWidgets('is a no-op from a unit list source', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      containerOf(
+        tester,
+      ).read(worksheetProvider.notifier).onRowChanged('length', 5, '5;3');
+      await tester.pump();
+
+      await tester.longPress(find.text('inch'));
+      await tester.pump();
+
+      expect(lengthTexts(tester)[3], '63');
+      expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 5);
+    });
+  });
+
+  group('WorksheetScreen unit list rows', () {
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(WorksheetScreen)));
+
+    Finder listSegments() => find.descendant(
+      of: find.byType(UnitListField),
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('a unit list row shows a segment per member', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'mass');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UnitListField), findsOneWidget);
+      final suffixes = [
+        for (final field in tester.widgetList<TextField>(listSegments()))
+          field.decoration!.suffixText,
+      ];
+      expect(suffixes, [' lb', ' oz']);
+    });
+
+    testWidgets('a unit list row is as tall as a plain row', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'mass');
+      await tester.pumpAndSettle();
+
+      final listHeight = tester.getSize(find.byType(UnitListField)).height;
+      final plainHeight = tester.getSize(find.byType(TextField).first).height;
+      expect(listHeight, plainHeight);
+    });
+
+    testWidgets('a target unit list row shows the breakdown', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      containerOf(
+        tester,
+      ).read(worksheetProvider.notifier).onRowChanged('length', 7, '1');
+      await tester.pump();
+
+      final texts = [
+        for (final field in tester.widgetList<TextField>(listSegments()))
+          field.controller!.text,
+      ];
+      expect(texts, ['3', '3.3700787']);
+    });
+
+    testWidgets('typing in a segment makes the row the source', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      await tester.enterText(listSegments().first, '5');
+      await tester.pump();
+      await tester.enterText(listSegments().last, '3');
+      await tester.pump();
+
+      final state = containerOf(tester).read(worksheetProvider);
+      expect(state.activeRowIndex, 5);
+      final values = state.valuesFor('length', 11);
+      expect(values[5].text, '5;3');
+      expect(values[3].text, '63');
+    });
+
+    testWidgets('the source unit list row has the source border', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      await tester.enterText(listSegments().first, '5');
+      await tester.pump();
+
+      final decorator = tester.widget<InputDecorator>(
+        find
+            .descendant(
+              of: find.byType(UnitListField),
+              matching: find.byType(InputDecorator),
+            )
+            .first,
+      );
+      final border = decorator.decoration.enabledBorder as OutlineInputBorder?;
+      final context = tester.element(find.byType(UnitListField));
+      expect(border?.borderSide.color, Theme.of(context).colorScheme.primary);
+      expect(border?.borderSide.width, 2);
     });
   });
 }

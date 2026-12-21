@@ -75,6 +75,10 @@ are built in: Angle, Area, Currency, Digital Storage, Energy, Length, Mass,
 Pressure, Speed, Temperature, Time, and Volume.  Your entries persist across
 sessions.
 
+Some rows hold a mixed-unit value, such as feet and inches, pounds and
+ounces, hours, minutes, and seconds, or degrees, minutes, and seconds.  These
+rows have a box for each unit, and you can type into any of them.
+
 ![Length worksheet converting 100 meters across nine other units](doc/screenshots/worksheet.png)
 
 ### Unit browser

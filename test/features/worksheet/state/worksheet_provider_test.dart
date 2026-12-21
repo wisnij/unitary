@@ -469,4 +469,107 @@ void main() {
       },
     );
   });
+
+  group('WorksheetNotifier unit list rows', () {
+    // Length rows: 3 = in, 4 = ft, 5 = ft;in, 7 = m.
+    const inch = 3;
+    const foot = 4;
+    const footInch = 5;
+    const meter = 7;
+
+    List<String> lengthTexts(ProviderContainer c) {
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == 'length',
+      );
+      return [
+        for (final v
+            in c
+                .read(worksheetProvider)
+                .valuesFor('length', template.rows.length))
+          v.text,
+      ];
+    }
+
+    test('a unit list target row shows the breakdown', () {
+      container
+          .read(worksheetProvider.notifier)
+          .onRowChanged('length', meter, '1');
+      expect(lengthTexts(container)[footInch], '3;3.3700787');
+    });
+
+    test('editing one segment keeps the other segments', () {
+      final notifier = container.read(worksheetProvider.notifier);
+      notifier.onRowChanged('length', meter, '1');
+      notifier.onRowChanged('length', footInch, '4;3.3700787');
+      final texts = lengthTexts(container);
+      expect(texts[footInch], '4;3.3700787');
+      expect(container.read(worksheetProvider).activeRowIndex, footInch);
+      expect(double.parse(texts[inch]), closeTo(51.3700787, 1e-6));
+    });
+
+    test('an unnormalized source is kept', () {
+      container
+          .read(worksheetProvider.notifier)
+          .onRowChanged('length', footInch, ';15');
+      final texts = lengthTexts(container);
+      expect(texts[footInch], ';15');
+      expect(texts[foot], '1.25');
+    });
+
+    test('the row is normalized when another row receives input', () {
+      final notifier = container.read(worksheetProvider.notifier);
+      notifier.onRowChanged('length', footInch, ';15');
+      notifier.onRowChanged('length', inch, '15');
+      expect(lengthTexts(container)[footInch], '1;3');
+    });
+
+    test('a restored unit list source recomputes the other rows', () async {
+      final seeded = await TestRepositories.create();
+      await seeded.worksheet.save(
+        const WorksheetPersistState(
+          activeWorksheetId: 'length',
+          sources: {
+            'length': WorksheetSourceEntry(rowIndex: footInch, text: '5;3'),
+          },
+        ),
+      );
+      final c = ProviderContainer(overrides: seeded.overrides);
+      addTearDown(c.dispose);
+      final texts = lengthTexts(c);
+      expect(texts[footInch], '5;3');
+      expect(texts[inch], '63');
+    });
+
+    test('a unit list source is saved as its joined segment texts', () {
+      container
+          .read(worksheetProvider.notifier)
+          .onRowChanged('length', footInch, '5;3');
+      final saved = repos.worksheet.load().sources['length']!;
+      expect(saved.rowIndex, footInch);
+      expect(saved.text, '5;3');
+    });
+  });
+
+  group('worksheetRowMembersProvider', () {
+    test('gives the member texts of each unit list row', () {
+      final members = container.read(worksheetRowMembersProvider('length'));
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == 'length',
+      );
+      expect(members, hasLength(template.rows.length));
+      expect(members[5], ['ft', 'in']);
+    });
+
+    test('gives null for rows that are not unit list rows', () {
+      final members = container.read(worksheetRowMembersProvider('length'));
+      expect(members[4], isNull);
+    });
+
+    test('gives symbol members for the angle template', () {
+      final members = container.read(worksheetRowMembersProvider('angle'));
+      expect(members.whereType<List<String>>(), [
+        ['°', '′', '″'],
+      ]);
+    });
+  });
 }

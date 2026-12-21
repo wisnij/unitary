@@ -25,6 +25,26 @@ final _worksheetParserProvider = Provider<ExpressionParser>((ref) {
   return ExpressionParser(repo: ref.read(unitRepositoryProvider));
 });
 
+/// The member texts of each row of the template with the given id: the
+/// members of a [UnitListRow], or `null` for any other row (and for a unit
+/// list row whose expression is not a valid unit list).
+///
+/// Computed once per template; unit list definitions do not change while the
+/// app runs.
+final worksheetRowMembersProvider =
+    Provider.family<List<List<String>?>, String>((ref, templateId) {
+      final parser = ref.read(_worksheetParserProvider);
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == templateId,
+      );
+      return [
+        for (final row in template.rows)
+          row.kind is UnitListRow
+              ? unitListMemberTexts(parser, row.expression)
+              : null,
+      ];
+    });
+
 /// Non-autoDispose provider: worksheet values persist across navigation.
 final worksheetProvider = NotifierProvider<WorksheetNotifier, WorksheetState>(
   WorksheetNotifier.new,

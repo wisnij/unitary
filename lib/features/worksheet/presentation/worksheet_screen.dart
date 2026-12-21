@@ -15,6 +15,7 @@ import '../models/worksheet.dart';
 import '../services/worksheet_engine.dart';
 import '../state/worksheet_provider.dart';
 import '../state/worksheet_state.dart';
+import 'widgets/unit_list_field.dart';
 import 'widgets/worksheet_banner.dart';
 
 /// Worksheet mode screen.
@@ -200,6 +201,9 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                         .clamp(0.0, labelAbsoluteMax);
 
                 final controllers = _controllersFor(template);
+                final rowMembers = ref.watch(
+                  worksheetRowMembersProvider(template.id),
+                );
 
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(listPadding),
@@ -221,6 +225,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                           activeId,
                           i,
                           maxLabelWidth,
+                          rowMembers[i],
                         ),
                     ],
                   ),
@@ -242,9 +247,18 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     String activeId,
     int i,
     double maxLabelWidth,
+    List<String>? members,
   ) {
     final row = template.rows[i];
     final isActive = activeIndex == i;
+    // The label long-press copies the source row's text into this row.  The
+    // texts of a unit list row and a plain row have different shapes, so the
+    // transfer is only offered between plain rows.
+    final canTransfer =
+        activeIndex != null &&
+        activeIndex != i &&
+        row.kind is! UnitListRow &&
+        template.rows[activeIndex].kind is! UnitListRow;
 
     // Every cell is wrapped in TableCell: besides vertical alignment, it
     // gives the cell's semantics node the `cell` role, which RenderTable
@@ -260,7 +274,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: GestureDetector(
-              onLongPress: (activeIndex != null && activeIndex != i)
+              onLongPress: canTransfer
                   ? () {
                       final sourceText = values[activeIndex].text;
                       if (sourceText.isEmpty) {
@@ -271,10 +285,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                     }
                   : null,
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: 130,
-                  maxWidth: maxLabelWidth,
-                ),
+                constraints: BoxConstraints(maxWidth: maxLabelWidth),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -306,111 +317,137 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
         TableCell(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Semantics(
-              // Expose the long-press copy gesture as a discoverable action in
-              // the assistive-technology actions menu.
-              customSemanticsActions: {
-                const CustomSemanticsAction(label: 'Copy value'): () =>
-                    _copyCellValue(context, controllers[i]),
-              },
-              child: GestureDetector(
-                onLongPress: () => _copyCellValue(context, controllers[i]),
-                child: Focus(
-                  onFocusChange: (focused) {
-                    if (focused) {
-                      _onRowFocused(activeId, i);
-                    }
-                  },
-                  // This inner Semantics must wrap the TextField directly: its
-                  // validationResult then merges into the text field's own
-                  // semantics node, so assistive technology announces the error
-                  // state as first-class field state.  (On the outer wrapper
-                  // above it would stay on the wrapper's node instead.)
-                  child: Semantics(
-                    validationResult: values[i].isError
-                        ? SemanticsValidationResult.invalid
-                        : SemanticsValidationResult.none,
-                    child: TextField(
-                      controller: controllers[i],
-                      style: values[i].isError
-                          ? TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            )
-                          : null,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$'),
-                        ),
-                      ],
-                      decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
-                        // Source-row indicator: the fill tint below is far too
-                        // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
-                        // source row gets a primary border at double width —
-                        // the color clears 3:1 against the surface and the
-                        // width difference is the non-color cue (WCAG 1.4.1).
-                        // The border draws inward, leaving field geometry
-                        // unchanged.
-                        enabledBorder: isActive
-                            ? OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  width: 2,
+            // A unit list row shows a segment per member; any other row (and
+            // a unit list row whose expression is not a valid list) shows a
+            // single field.
+            child: members != null
+                ? UnitListField(
+                    rowLabel: row.label,
+                    members: members,
+                    text: values[i].text,
+                    isError: values[i].isError,
+                    isSource: isActive,
+                    onChanged: (text) => _onRowChanged(activeId, i, text),
+                    onCopy: (text) => _copyText(context, text),
+                    onFocused: () => _onRowFocused(activeId, i),
+                  )
+                : Semantics(
+                    // Expose the long-press copy gesture as a discoverable action in
+                    // the assistive-technology actions menu.
+                    customSemanticsActions: {
+                      const CustomSemanticsAction(label: 'Copy value'): () =>
+                          _copyText(context, controllers[i].text),
+                    },
+                    child: GestureDetector(
+                      onLongPress: () =>
+                          _copyText(context, controllers[i].text),
+                      child: Focus(
+                        onFocusChange: (focused) {
+                          if (focused) {
+                            _onRowFocused(activeId, i);
+                          }
+                        },
+                        // This inner Semantics must wrap the TextField directly: its
+                        // validationResult then merges into the text field's own
+                        // semantics node, so assistive technology announces the error
+                        // state as first-class field state.  (On the outer wrapper
+                        // above it would stay on the wrapper's node instead.)
+                        child: Semantics(
+                          validationResult: values[i].isError
+                              ? SemanticsValidationResult.invalid
+                              : SemanticsValidationResult.none,
+                          child: TextField(
+                            controller: controllers[i],
+                            style: values[i].isError
+                                ? TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                  )
+                                : null,
+                            // Numbers are right-aligned; an error message reads
+                            // from its icon on the left.
+                            textAlign: values[i].isError
+                                ? TextAlign.left
+                                : TextAlign.right,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(
+                                  r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$',
                                 ),
-                              )
-                            : null,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
+                              ),
+                            ],
+                            decoration: InputDecoration(
+                              border: const OutlineInputBorder(),
+                              // Source-row indicator: the fill tint below is far too
+                              // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
+                              // source row gets a primary border at double width —
+                              // the color clears 3:1 against the surface and the
+                              // width difference is the non-color cue (WCAG 1.4.1).
+                              // The border draws inward, leaving field geometry
+                              // unchanged.
+                              enabledBorder: isActive
+                                  ? OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        width: 2,
+                                      ),
+                                    )
+                                  : null,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              // Non-color error indicator, matching the freeform error
+                              // display; the semantic label conveys the error state to
+                              // assistive technology alongside the message text.
+                              prefixIcon: values[i].isError
+                                  ? Icon(
+                                      Icons.error_outline,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                      size: 20,
+                                      semanticLabel: 'Error',
+                                    )
+                                  : null,
+                              // The default prefix-icon minimum (48 dp) would make
+                              // erroring fields taller than normal ones.
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 0,
+                              ),
+                              fillColor: isActive
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primaryContainer.withValues(
+                                      alpha: 0.3,
+                                    )
+                                  : null,
+                              filled: isActive,
+                            ),
+                            onChanged: (text) =>
+                                _onRowChanged(activeId, i, text),
+                          ),
                         ),
-                        // Non-color error indicator, matching the freeform error
-                        // display; the semantic label conveys the error state to
-                        // assistive technology alongside the message text.
-                        prefixIcon: values[i].isError
-                            ? Icon(
-                                Icons.error_outline,
-                                color: Theme.of(context).colorScheme.error,
-                                size: 20,
-                                semanticLabel: 'Error',
-                              )
-                            : null,
-                        // The default prefix-icon minimum (48 dp) would make
-                        // erroring fields taller than normal ones.
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 0,
-                        ),
-                        fillColor: isActive
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primaryContainer.withValues(
-                                alpha: 0.3,
-                              )
-                            : null,
-                        filled: isActive,
                       ),
-                      onChanged: (text) => _onRowChanged(activeId, i, text),
                     ),
                   ),
-                ),
-              ),
-            ),
           ),
         ),
       ],
     );
   }
 
-  /// Copies the cell's current text to the clipboard with a confirmation
-  /// snackbar; a no-op when the cell is empty.  Shared by the long-press
-  /// gesture and its custom semantics action.
-  void _copyCellValue(BuildContext context, TextEditingController controller) {
-    final text = controller.text;
+  /// Copies [text] to the clipboard with a confirmation snackbar; a no-op
+  /// when [text] is empty.  Shared by the long-press gesture and its custom
+  /// semantics action, for plain and unit list rows.
+  void _copyText(BuildContext context, String text) {
     if (text.isEmpty) {
       return;
     }

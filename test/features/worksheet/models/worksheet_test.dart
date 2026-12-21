@@ -16,6 +16,13 @@ void main() {
       expect(kind, isA<FunctionRow>());
     });
 
+    test('UnitListRow is a WorksheetRowKind', () {
+      const kind = UnitListRow();
+      expect(kind, isA<WorksheetRowKind>());
+      expect(kind, isNot(isA<UnitRow>()));
+      expect(kind, isNot(isA<FunctionRow>()));
+    });
+
     test('UnitRow and FunctionRow are distinct', () {
       const a = UnitRow();
       const b = FunctionRow();
@@ -28,6 +35,7 @@ void main() {
       final result = switch (kind) {
         UnitRow() => 'unit',
         FunctionRow() => 'function',
+        UnitListRow() => 'unit list',
       };
       expect(result, 'unit');
     });
@@ -54,6 +62,17 @@ void main() {
       expect(row.label, 'celsius');
       expect(row.expression, 'tempC');
       expect(row.kind, isA<FunctionRow>());
+    });
+
+    test('UnitListRow construction stores all fields', () {
+      const row = WorksheetRow(
+        label: 'foot-inch',
+        expression: 'ft;in',
+        kind: UnitListRow(),
+      );
+      expect(row.label, 'foot-inch');
+      expect(row.expression, 'ft;in');
+      expect(row.kind, isA<UnitListRow>());
     });
 
     test('compound expression stored as-is', () {

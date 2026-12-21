@@ -410,6 +410,39 @@ void main() {
     });
   });
 
+  group('isSymbolUnit', () {
+    test('symbol-only member texts are symbols', () {
+      for (final unit in ['°', '′', '″', '%', '\$']) {
+        expect(isSymbolUnit(unit), isTrue, reason: unit);
+      }
+    });
+
+    test('member texts with letters, digits, or spaces are not symbols', () {
+      for (final unit in ['ft', 'min', 'µm', '1|8 in', '1|8in', 'm^2', '° ']) {
+        expect(isSymbolUnit(unit), isFalse, reason: unit);
+      }
+    });
+
+    test('empty text is not a symbol', () {
+      expect(isSymbolUnit(''), isFalse);
+    });
+  });
+
+  group('formatCountWithUnit', () {
+    test('word units are separated by a space', () {
+      expect(formatCountWithUnit('3', 'ft'), '3 ft');
+    });
+
+    test('symbol units are not separated', () {
+      expect(formatCountWithUnit('45', '°'), '45°');
+    });
+
+    test('the unit is passed through formatOutputUnit', () {
+      expect(formatCountWithUnit('2', '1|8 in'), '2 × 1|8 in');
+      expect(formatCountWithUnit('3', '1|8 in + 1 mm'), '3 (1|8 in + 1 mm)');
+    });
+  });
+
   group('formatUnitListResult', () {
     String fmt(
       List<UnitListPart> parts,
@@ -569,6 +602,26 @@ void main() {
           precision: 2,
         ),
         '= 12 ft + 4.8 in',
+      );
+    });
+
+    test('symbol members are not spaced', () {
+      expect(
+        fmt(
+          const [
+            UnitListPart(0, 45, isWhole: true),
+            UnitListPart(1, 30, isWhole: true),
+          ],
+          ['°', '′', '″'],
+        ),
+        '= 45° + 30′',
+      );
+    });
+
+    test('fractional count on a symbol member is not spaced', () {
+      expect(
+        fmt(const [UnitListPart(1, 1.5, isWhole: false)], ['′', '″']),
+        '= 1.5″',
       );
     });
 

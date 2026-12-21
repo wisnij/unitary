@@ -204,7 +204,7 @@ Questions that arose during design but haven't been resolved:
 
 ---
 
-*Last Updated: December 7, 2026*
+*Last Updated: December 20, 2026*
 *Design Sessions:*
 
 - *Initial requirements gathering and core architecture*
@@ -704,3 +704,15 @@ Questions that arose during design but haven't been resolved:
   - `formatSpeech` now speaks `+` as "plus" and a spaced ` - ` as "minus", so a screen reader hears the structure of a sum such as `3 ft + 3 in`, and `;` as "semicolon", so the members of a definition such as `hms = hr;min;sec` don't run together.  A sign attached to a number, as in `-3 ft`, is left to the screen reader.  This also changes how existing results with `+` are spoken: a function definition such as `tempF(x) = x * 9|5 + 32` is now read with "plus"
   - Tokens now carry a 0-based source `offset`, which the parser uses to rebuild each member's source text for display and error messages
   - **Deferred:** GNU's "(at 15-digit precision limit)" warning, shown when the precision is no larger than the number of digits in a count.  Without it, a count above 2^53 (such as `lightyear` → `ft;in`) leaves a remainder that is floating-point noise.  Also deferred: unit lists in worksheets, and user-defined aliases (which arrive with custom units, Phase 11)
+- *Worksheet unit lists (December 20, 2026)*: see `openspec/changes/worksheet-unit-lists/`
+  - 2639 tests passing, `flutter analyze` clean, coverage 96.47% over `lib/`
+  - A worksheet row can be a unit list, written out (`ft;in`) or as an alias (`hms`).  The new `UnitListRow` kind shows one outlined box divided into a segment per member, each followed by its unit.  Four built-in rows are added, each right after the row of its first member: "foot-inch" `ft;in` (Length), "pound-ounce" `lb;oz` (Mass), "hour-min-sec" `hr;min;sec` (Time), and "degree-min-sec" `°;′;″` (Angle).  A trailing `;` or `;;` is not allowed in a worksheet row
+  - **One string per row.**  A unit list row's cell text is its segment texts joined with `;` (`"3;3.3700787"`), so the engine, `WorksheetState`, and the saved source keep their string types and no migration is needed.  A text with the wrong number of parts is invalid input
+  - As the source, the row's value is the sum of its segments, with an empty segment counting as 0.  As a target, it shows the plain-mode breakdown with a segment for every member (`0` for a member with no part).  When the value is negative, every non-zero segment carries the sign, so that the segments read back to the same value; freeform's single leading sign (`-3 ft - 3 in`) would not
+  - Typing in a segment makes the row the source, and its other segments keep their text.  The row is normalized only when a different row receives input, which needed no new mechanism: the provider already preserves the source row's raw text
+  - **Widths follow the contents.**  Every segment except the last is as wide as its text and unit (at least 48 dp), and the last takes the rest.  When the segments don't fit, the row scrolls sideways and fades its clipped edges.  The fade is a widget of its own (`UnitListEdgeFade`): a keyed `ShaderMask` recreated the scroll view whenever its key changed, which reset the scroll position.  Revealing a focused segment waits one extra frame, because the text field's own caret reveal runs in a later post-frame callback and cancels an earlier scroll
+  - Numbers in every worksheet field are now right-aligned, and error text stays left-aligned.  The label column lost its 130 dp minimum, so each worksheet's label column is as wide as its widest label, up to the existing maximum
+  - Long-pressing a unit list row copies its segments written as a sum (`3 ft + 3 in`), leaving out empty and zero segments.  The label long-press transfer is disabled whenever the source row or the pressed row is a unit list row
+  - **Symbol units.**  A unit whose text has no letters, digits, or spaces is written directly after its count (`isSymbolUnit`, `formatCountWithUnit` in `quantity_formatter.dart`).  This applies to the segment units and to freeform unit list results, which now show `45° + 30′` instead of `45 ° + 30 ′`
+  - Discovered: in widget tests, a long press on a worksheet value field (plain or segment) selects text instead of copying, because the `TextField`'s own long-press recognizer wins the gesture arena over the wrapping `GestureDetector`.  This predates this change; the copy is tested through the "Copy value" semantics action.  Whether long-press copying works on a device was not checked
+  - Not done here: a decision on the saved source indices that the inserted rows shift (see the change's design open questions), and the regenerated screenshots

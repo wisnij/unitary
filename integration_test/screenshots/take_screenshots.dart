@@ -142,10 +142,11 @@ void main() {
     await capture(tester, 'freeform');
 
     // -- Worksheet: pick the Length template and enter a source value into
-    // the meter row (index 6: micron, mm, cm, inch, foot, yard, meter, ...).
+    // the meter field (index 8: micron, mm, cm, inch, foot, the two segments
+    // of foot-inch, yard, meter, ...).
     await _openPage(tester, 'Worksheet');
     await _selectWorksheet(tester, 'Length');
-    await tester.enterText(worksheetFields.at(6), '100');
+    await tester.enterText(worksheetFields.at(8), '100');
     await tester.pumpAndSettle();
     await capture(tester, 'worksheet');
 

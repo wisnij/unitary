@@ -25,6 +25,21 @@ void main() {
         },
       );
 
+      test('round-trips a joined unit list source text', () async {
+        final repo = await makeRepo();
+        await repo.save(
+          const WorksheetPersistState(
+            activeWorksheetId: 'length',
+            sources: {
+              'length': WorksheetSourceEntry(rowIndex: 5, text: '5;3.25'),
+            },
+          ),
+        );
+        final restored = repo.load();
+        expect(restored.sources['length']!.rowIndex, 5);
+        expect(restored.sources['length']!.text, '5;3.25');
+      });
+
       test('round-trips a null active worksheet ID', () async {
         final repo = await makeRepo();
         await repo.save(

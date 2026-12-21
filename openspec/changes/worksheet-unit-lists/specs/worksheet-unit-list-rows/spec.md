@@ -121,7 +121,7 @@ A keystroke in any segment of a unit list row SHALL make that row the source, wi
 
 A unit list row's input SHALL be a single outlined box with the same border, height, and padding as a plain row's field, divided by thin vertical dividers into one segment per member, in member order.
 
-Each segment SHALL be an editable numeric text field with right-aligned text, using the same numeric keyboard and input filter as a plain row, and followed by its member unit.  The unit SHALL be the member text passed through `formatOutputUnit`.  A space SHALL separate the number from the unit, except when the member text contains no letters, digits, or whitespace (such as `°`, `′`, and `″`).
+Each segment SHALL be an editable numeric text field with right-aligned text, using the same numeric keyboard and input filter as a plain row, and followed by its member unit.  The unit SHALL be shown whether or not the segment has text or focus.  The unit SHALL be the member text passed through `formatOutputUnit`.  A space SHALL separate the number from the unit, except when the member text contains no letters, digits, or whitespace (such as `°`, `′`, and `″`).
 
 The source-row indicator SHALL apply to the outer box.
 
@@ -129,6 +129,11 @@ The source-row indicator SHALL apply to the outer box.
 
 - **WHEN** the Mass worksheet is displayed
 - **THEN** the "pound-ounce" row shows one box with two segments, followed by the units `lb` and `oz`
+
+#### Scenario: Units show in empty segments
+
+- **WHEN** the `ft;in` row is empty and has no focus
+- **THEN** both segments still show their units, `ft` and `in`
 
 #### Scenario: Word units are spaced
 
@@ -157,16 +162,16 @@ The source-row indicator SHALL apply to the outer box.
 
 ### Requirement: Segment widths
 
-Every segment except the last SHALL be as wide as its current text, its unit, and its padding, and at least 48 dp.  When the segments fit in the row, the last segment SHALL take the remaining width.  When they don't fit, the last segment SHALL also be sized to its contents, and the row SHALL scroll horizontally.
+Every segment except the first SHALL be as wide as its current text, its unit, and its padding, and at least 48 dp.  When the segments fit in the row, the first segment SHALL take the remaining width, so that the right-aligned numbers sit together at the right of the box.  When they don't fit, the first segment SHALL also be sized to its contents, and the row SHALL scroll horizontally.
 
-#### Scenario: Last segment takes the remainder
+#### Scenario: First segment takes the remainder
 
 - **WHEN** the `lb;oz` row shows `2` and `3.2739619` on a 411 dp wide screen
-- **THEN** the `lb` segment is as wide as `2 lb` plus padding, and the `oz` segment fills the rest of the box
+- **THEN** the `oz` segment is as wide as `3.2739619 oz` plus padding, and the `lb` segment fills the rest of the box
 
 #### Scenario: Short segment keeps a touch target
 
-- **WHEN** a leading segment is empty
+- **WHEN** a segment other than the first is empty
 - **THEN** it is at least 48 dp wide
 
 #### Scenario: Leading segment widens as the user types

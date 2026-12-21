@@ -59,14 +59,14 @@ This needs no new mechanism.  The provider already preserves the source row's ra
 
 ### D6. The segmented field
 
-A unit list row's input cell holds one widget (`UnitListField`, under `presentation/widgets/`) that draws one outlined box with the same border, height, and padding as a plain row's field.  Inside the box is a horizontal `SingleChildScrollView` holding a `Row` of segments separated by 1 dp `outline` dividers.  Each segment is a borderless, dense `TextField` with right-aligned text and a suffix showing its member unit.
+A unit list row's input cell holds one widget (`UnitListField`, under `presentation/widgets/`) that draws one outlined box with the same border, height, and padding as a plain row's field.  Inside the box is a horizontal `SingleChildScrollView` holding a `Row` of segments separated by 1 dp `outline` dividers.  Each segment is a borderless, dense `TextField` with right-aligned text and a suffix showing its member unit.  `InputDecorator` normally hides suffix text while a field is empty and unfocused; the segments set `floatingLabelBehavior: always` to keep it visible, which has no other effect because they have no label.
 
 Widths:
 
-- Each leading segment is as wide as its current text plus its suffix and padding, measured with a `TextPainter` on each change, with a minimum of 48 dp.
-- The last segment takes the remaining width when everything fits.  When it doesn't fit, the last segment is also sized to its contents, and the row scrolls.
+- Each segment after the first is as wide as its current text plus its suffix and padding, measured with a `TextPainter` on each change, with a minimum of 48 dp.
+- The first segment takes the remaining width when everything fits.  When it doesn't fit, the first segment is also sized to its contents, and the row scrolls.  Giving the spare width to the first segment keeps the right-aligned numbers together at the right of the box; giving it to the last segment would leave a wide gap between the last number and the ones before it.
 
-A `LayoutBuilder` compares the sum of the content widths with the available width.  Widths follow the contents, so dividers move as the user types.  This was preferred over widths fixed from the definition, because a fixed width must budget for the largest possible count and wastes space on every phone.  Right alignment keeps the last number anchored at the right edge while the segments to its left grow.
+A `LayoutBuilder` compares the sum of the content widths with the available width.  Widths follow the contents, so dividers move as the user types.  This was preferred over widths fixed from the definition, because a fixed width must budget for the largest possible count and wastes space on every phone.  Right alignment keeps each number next to its divider while the segments grow.
 
 Scrolling:
 

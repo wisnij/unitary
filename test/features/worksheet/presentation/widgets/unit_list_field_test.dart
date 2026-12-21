@@ -160,6 +160,27 @@ void main() {
       expect(segment(tester, 2).decoration!.suffixText, '″');
     });
 
+    testWidgets('units show while the segments are empty', (tester) async {
+      await pumpField(tester, text: ';');
+      for (final i in [0, 1]) {
+        expect(
+          segment(tester, i).decoration!.floatingLabelBehavior,
+          FloatingLabelBehavior.always,
+        );
+      }
+      for (final unit in [' ft', ' in']) {
+        final fade = tester.widget<AnimatedOpacity>(
+          find
+              .ancestor(
+                of: find.text(unit),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        );
+        expect(fade.opacity, 1);
+      }
+    });
+
     testWidgets('fraction members are marked as multipliers', (tester) async {
       await pumpField(tester, members: ['in', '1|8 in'], text: '1;2');
       expect(segment(tester, 1).decoration!.suffixText, ' × 1|8 in');
@@ -217,7 +238,7 @@ void main() {
   });
 
   group('widths', () {
-    testWidgets('the last segment takes the remaining width', (tester) async {
+    testWidgets('the first segment takes the remaining width', (tester) async {
       await pumpField(
         tester,
         members: ['lb', 'oz'],
@@ -226,7 +247,7 @@ void main() {
       );
       final first = segmentWidth(tester, 0);
       final last = segmentWidth(tester, 1);
-      expect(first, lessThan(last));
+      expect(last, lessThan(first));
       expect(find.byType(SingleChildScrollView), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
@@ -236,23 +257,36 @@ void main() {
         text: '2;3.27',
         width: 500,
       );
-      expect(segmentWidth(tester, 0), first);
-      expect(segmentWidth(tester, 1), closeTo(last + 100, 0.5));
+      expect(segmentWidth(tester, 0), closeTo(first + 100, 0.5));
+      expect(segmentWidth(tester, 1), last);
+    });
+
+    testWidgets('a three-member row sizes every segment but the first', (
+      tester,
+    ) async {
+      await pumpField(
+        tester,
+        members: ['hr', 'min', 'sec'],
+        text: '1;2;3',
+        width: 400,
+      );
+      expect(segmentWidth(tester, 1), lessThan(segmentWidth(tester, 0)));
+      expect(segmentWidth(tester, 2), lessThan(segmentWidth(tester, 0)));
     });
 
     testWidgets('a short segment keeps a 48 dp touch target', (tester) async {
       await pumpField(tester, members: ['°', '′'], text: ';');
-      expect(segmentWidth(tester, 0), 48);
+      expect(segmentWidth(tester, 1), 48);
     });
 
-    testWidgets('a leading segment widens as the user types', (tester) async {
+    testWidgets('a trailing segment widens as the user types', (tester) async {
       await pumpField(tester, text: '1;3');
-      final before = segmentWidth(tester, 0);
-      final lastBefore = segmentWidth(tester, 1);
-      await tester.enterText(segments().first, '123456');
+      final firstBefore = segmentWidth(tester, 0);
+      final before = segmentWidth(tester, 1);
+      await tester.enterText(segments().last, '123456');
       await tester.pump();
-      expect(segmentWidth(tester, 0), greaterThan(before));
-      expect(segmentWidth(tester, 1), lessThan(lastBefore));
+      expect(segmentWidth(tester, 1), greaterThan(before));
+      expect(segmentWidth(tester, 0), lessThan(firstBefore));
     });
   });
 

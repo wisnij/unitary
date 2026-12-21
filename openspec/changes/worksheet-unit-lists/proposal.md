@@ -5,7 +5,7 @@ Freeform mode can break a value down over a unit list such as `ft;in`, but works
 ## What Changes
 
 - A worksheet row can be a **unit list row**: its expression is a unit list, written out (`ft;in`) or given as a unit list alias (`hms`).  A trailing `;` or `;;` terminator is not allowed in a worksheet row.
-- A unit list row shows one outlined field divided into **segments**, one per member, each labelled with its member unit.  The leading segments are as wide as their contents, and the last segment takes the remaining width.  When the segments don't fit, the row scrolls sideways, with a fade at the clipped edge.
+- A unit list row shows one outlined field divided into **segments**, one per member, each labelled with its member unit.  Every segment but the first is as wide as its contents, and the first segment takes the remaining width.  When the segments don't fit, the row scrolls sideways, with a fade at the clipped edge.
 - As a target, a unit list row shows the plain-mode breakdown of the value: zero members show `0`, and when the value is negative every non-zero segment carries the sign.  As the source, the row's value is the sum of its segments, with an empty segment counting as 0.
 - Typing in any segment makes the row the source.  The row's other segments keep their text, and the row is normalized only when a different row receives input.  The "next" key moves to the following segment.
 - Long-pressing a unit list row's value copies what its segments show, written as freeform output (`3 ft + 3 in`).  The label long-press, which copies the source row's value into another row, is disabled when either row is a unit list row.

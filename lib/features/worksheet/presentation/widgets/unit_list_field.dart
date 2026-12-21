@@ -103,8 +103,8 @@ class UnitListEdgeFade extends StatelessWidget {
 /// segment per member, each an editable number followed by its member unit.
 ///
 /// [text] is the row's segment texts joined with `;`, and [onChanged] reports
-/// the joined text after each keystroke.  Every segment but the last is as
-/// wide as its contents; the last takes the remaining width.  When the
+/// the joined text after each keystroke.  Every segment but the first is as
+/// wide as its contents; the first takes the remaining width.  When the
 /// segments don't fit, the row scrolls horizontally and fades its clipped
 /// edges.
 ///
@@ -367,11 +367,13 @@ class _UnitListFieldState extends State<UnitListField> {
           for (var i = 0; i < count; i++)
             _contentWidth(context, _controllers[i].text, suffixes[i], style),
         ];
+        // The first segment takes any spare width, so the numbers, which are
+        // right-aligned, sit together at the right of the box.
         final dividers = (count - 1) * UnitListField._dividerWidth;
-        final leading = widths.take(count - 1).fold(0.0, (a, b) => a + b);
-        final fits = leading + dividers + widths.last <= constraints.maxWidth;
+        final trailing = widths.skip(1).fold(0.0, (a, b) => a + b);
+        final fits = widths.first + trailing + dividers <= constraints.maxWidth;
         if (fits) {
-          widths[count - 1] = constraints.maxWidth - leading - dividers;
+          widths[0] = constraints.maxWidth - trailing - dividers;
         }
 
         Widget row = IntrinsicHeight(
@@ -510,6 +512,9 @@ class _UnitListFieldState extends State<UnitListField> {
                 vertical: 10,
               ),
               suffixText: suffix,
+              // The segments have no label, so this only keeps the unit
+              // visible while the segment is empty and unfocused.
+              floatingLabelBehavior: FloatingLabelBehavior.always,
             ),
             onChanged: (_) => _onSegmentChanged(),
           ),

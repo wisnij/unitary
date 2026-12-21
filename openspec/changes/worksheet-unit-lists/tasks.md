@@ -41,7 +41,7 @@
 ## 6. Segmented field
 
 - [x] 6.1 Write widget tests for the segmented field: one box with a segment per member; units with and without the space; `× 1|8 in` for fraction members; same height as a plain row; source border on the outer box
-- [x] 6.2 Write widget tests for segment widths: leading segments sized to their contents with a 48 dp minimum; the last segment takes the remainder; a leading segment widens as the user types
+- [x] 6.2 Write widget tests for segment widths: segments after the first sized to their contents with a 48 dp minimum; the first segment takes the remainder; a trailing segment widens as the user types
 - [x] 6.3 Write widget tests for scrolling: an overflowing row (a narrow screen, or a five-member list) starts at the left with a fade on the right; fades on both edges partway; a focused clipped segment is scrolled into view; no fade when the segments fit
 - [x] 6.4 Write widget tests for editing and focus: a keystroke in a segment sends the joined text; "next" moves to the following segment; the last segment has the plain field's input action
 - [x] 6.5 Write widget tests for copy: target row, zero segments left out, unnormalized source, negative row, symbol units, all zero, all empty

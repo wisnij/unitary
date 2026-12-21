@@ -112,6 +112,8 @@ The label column moves to the right of the input column: the table's columns are
 
 A plain field has no semantic label of its own: a screen reader names it by the label it read just before.  `RenderTable` gives each row's cells to the row's semantics node, which orders them by position, so the label would now be read after its field.  Each cell therefore carries an `OrdinalSortKey`, 0 for the label and 1 for the input, which restores the label-first reading order.  The keys only order the cells within one row, so they need no row index.
 
+The label cell takes the transfer long press over its whole area, the full column width and row height, rather than only over the painted text.  Its `GestureDetector` is opaque, and the cell uses `TableCellVerticalAlignment.intrinsicHeight`: the label's own height counts toward the row's height, and the cell is then stretched to the full row with the text centered in it.  `fill` would also stretch the cell, but a filled cell does not count toward the row's height, so at large text sizes a label taller than its field would overflow.
+
 ### D12. Sorting unit list rows
 
 A unit list row is ordered by the magnitude of its first member.  Among rows of equal magnitude, plain rows come first and unit list rows after them; ties within each group fall back to the expression string, as before.  So `ft;in` comes immediately after `ft`, and `°;′;″` immediately after `degree`.  The explicit rule is needed because the string tie-break alone would put an alias like `hms` before `hr`.  The magnitude-ordering test evaluates the first member for unit list rows and applies this tie rule.

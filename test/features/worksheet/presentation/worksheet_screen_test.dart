@@ -753,6 +753,49 @@ void main() {
       expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 3);
     });
 
+    testWidgets('responds anywhere in the row\'s label cell', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      containerOf(
+        tester,
+      ).read(worksheetProvider.notifier).onRowChanged('length', 4, '1');
+      await tester.pump();
+
+      // "inch" is short, so the far right of the label column is beyond its
+      // text, and the field's top edge is above it.
+      final field = tester.getRect(find.byType(TextField).at(3));
+      final label = tester.getRect(find.text('inch'));
+      final columnRight = tester.getTopRight(find.byType(Table)).dx;
+      final point = Offset(columnRight - 2, field.top + 2);
+      expect(point.dx, greaterThan(label.right));
+      expect(point.dy, lessThan(label.top));
+
+      await tester.longPressAt(point);
+      await tester.pump();
+
+      expect(lengthTexts(tester)[3], '1');
+      expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 3);
+    });
+
+    testWidgets('a label taller than its field still fits its cell', (
+      tester,
+    ) async {
+      // At a large text size the two-line label is taller than the one-line
+      // field, so the label decides the row's height.
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(TextField).at(3));
+      final name = tester.getRect(find.text('inch'));
+      final expression = tester.getRect(find.text('in'));
+      expect(expression.bottom - name.top, greaterThan(field.height));
+    });
+
     testWidgets('is a no-op on a unit list row', (tester) async {
       await pumpScreen(tester);
       selectTemplate(tester, 'length');

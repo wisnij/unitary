@@ -157,9 +157,25 @@ typed that value directly.  This gesture SHALL be a no-op if there is no active
 row, if the pressed row is itself the active row, or if either the active row
 or the pressed row is a unit list row.
 
+The label area SHALL be the row's whole label cell: the full width of the label
+column and the full height of the row, not only the painted label text, so that
+a short label is still easy to hit.  The row SHALL be at least as tall as its
+label, so that a label taller than its field is never clipped.
+
 #### Scenario: Label long press transfers active value
 - **WHEN** the feet row is active with value `1` and the user long-presses the inches label
 - **THEN** the inches field shows `1` and all other rows recalculate from 1 inch
+
+#### Scenario: Label long press beside a short label
+- **WHEN** the feet row is active with value `1` and the user long-presses the
+  inches row's label cell beyond the end of the text "inch", level with the top
+  edge of the inches field
+- **THEN** the inches field shows `1`
+
+#### Scenario: Label taller than its field
+- **WHEN** the text size is large enough that a row's label and expression are
+  taller than its input field
+- **THEN** the row is as tall as the label, and the label is not clipped
 
 #### Scenario: Label long press with no active row is a no-op
 - **WHEN** no row is active and the user long-presses a label

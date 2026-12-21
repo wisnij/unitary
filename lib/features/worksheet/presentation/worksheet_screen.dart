@@ -399,27 +399,32 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
         ),
         // Spacer cell (FixedColumnWidth(8) provides the gap).
         const TableCell(child: SizedBox.shrink()),
-        // Label cell — intrinsic width, capped at maxLabelWidth.
+        // Label cell — intrinsic width, capped at maxLabelWidth.  The cell
+        // is as tall as its row, and the whole of it takes the transfer long
+        // press, so a short label is still easy to hit.
         TableCell(
+          verticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
           child: Semantics(
             sortKey: const OrdinalSortKey(0),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: GestureDetector(
-                onLongPress: canTransfer
-                    ? () {
-                        final sourceText = values[activeIndex].text;
-                        if (sourceText.isEmpty) {
-                          return;
-                        }
-                        controllers[i].text = sourceText;
-                        _onRowChanged(activeId, i, sourceText);
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: canTransfer
+                  ? () {
+                      final sourceText = values[activeIndex].text;
+                      if (sourceText.isEmpty) {
+                        return;
                       }
-                    : null,
+                      controllers[i].text = sourceText;
+                      _onRowChanged(activeId, i, sourceText);
+                    }
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxLabelWidth),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(

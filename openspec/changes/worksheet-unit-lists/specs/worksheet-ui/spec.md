@@ -1,8 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Row widget
-Each row SHALL display a label and an expression as two stacked text elements,
-alongside a numeric input field.  A unit list row's input is the segmented
+Each row SHALL display a numeric input field, followed on its right by a label
+and an expression as two stacked, left-aligned text elements, so that each
+right-aligned value sits next to the label that names it.  A screen reader
+SHALL read a row's label and expression before its input field, since a plain
+field has no label of its own.  A unit list row's input is the segmented
 field defined in the `worksheet-unit-list-rows` capability; the rest of this
 requirement describes a plain row's field.
 
@@ -31,6 +34,15 @@ styling (border, background, padding) SHALL remain unchanged.
 - **WHEN** a length worksheet row for feet is displayed
 - **THEN** the label "foot" is visible in muted color and expression "ft" is
   visible in the primary highlight color
+
+#### Scenario: Label follows the input field
+- **WHEN** a worksheet row is displayed
+- **THEN** the label and expression are to the right of the row's input field,
+  left-aligned with the labels of the other rows
+
+#### Scenario: Screen reader reads the label first
+- **WHEN** a screen reader moves through a worksheet's rows
+- **THEN** it reaches each row's label before that row's input field
 
 #### Scenario: Numeric value is right-aligned
 - **WHEN** a row displays a valid numeric value
@@ -67,7 +79,8 @@ styling (border, background, padding) SHALL remain unchanged.
 ### Requirement: Label and input column widths
 
 All rows in a worksheet template SHALL share the same label column width, so
-that every input field starts at the same horizontal position.
+that every input field ends at the same horizontal position and every label
+starts at the same position.
 
 The shared label column width SHALL be the width of the widest rendered label
 in the active template, with no minimum, so that the input fields get as much

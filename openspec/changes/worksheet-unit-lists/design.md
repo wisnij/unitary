@@ -108,6 +108,10 @@ Errors are unreachable with the predefined templates, but the row needs a define
 
 Plain rows switch to `textAlign: TextAlign.right` for values; an error value keeps left alignment next to its icon.  The label column's `ConstrainedBox` drops its 130 dp `minWidth`, so `IntrinsicColumnWidth` sizes it to the widest label of the active worksheet; the existing maximum stays.
 
+The label column moves to the right of the input column: the table's columns are a flexible input column, the 8 dp spacer, and the intrinsic-width label column, with the labels left-aligned.  With the values right-aligned, this puts each number next to the label that names it; with the labels on the left, a short value would sit at the far end of its box from its label.
+
+A plain field has no semantic label of its own: a screen reader names it by the label it read just before.  `RenderTable` gives each row's cells to the row's semantics node, which orders them by position, so the label would now be read after its field.  Each cell therefore carries an `OrdinalSortKey`, 0 for the label and 1 for the input, which restores the label-first reading order.  The keys only order the cells within one row, so they need no row index.
+
 ### D12. Sorting unit list rows
 
 A unit list row is ordered by the magnitude of its first member.  Among rows of equal magnitude, plain rows come first and unit list rows after them; ties within each group fall back to the expression string, as before.  So `ft;in` comes immediately after `ft`, and `°;′;″` immediately after `degree`.  The explicit rule is needed because the string tie-break alone would put an alias like `hms` before `hr`.  The magnitude-ordering test evaluates the first member for unit list rows and applies this tie rule.

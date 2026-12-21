@@ -116,7 +116,7 @@ Each segment's semantics label is the row label and the member unit (for example
 
 ## Risks / Trade-offs
 
-- [Dividers move as the user types, because widths follow the contents.] → Right alignment keeps the number being read anchored, and only the boundary between segments moves.  If this turns out to be distracting on a device, widths can be held at their largest value since focus entered the row.
+- [Dividers move as the user types, because widths follow the contents.] → Right alignment keeps the number being read anchored, and only the boundary between segments moves.  Checked on a device and accepted.
 - [Sideways scrolling inside a vertically scrolling list can catch the wrong gesture.] → Flutter resolves a mostly-horizontal drag to the inner scroll view and a mostly-vertical drag to the outer one.  None of the four built-in rows should overflow on common phones, so this mainly matters in Phase 12; it is checked on a device anyway.
 - [A narrow segment can still hide part of a very large count.] → The segment is sized to its contents, so it widens rather than clips; only the whole row scrolls.
 - [The joined-text representation leaks into persistence.] → Saved data is internal to the app, and D1's mismatched-count rule keeps an old saved value from crashing anything.
@@ -130,14 +130,12 @@ The saved data format does not change, but the saved source is identified by its
 - Length: a saved `1` in the meter row (old index 6) comes back as `1` in the yard row, and every other row shows the conversion of 1 yd.
 - A saved source whose new index is the unit list row itself has one segment text for a list with more members.  D1's rule treats it as invalid: the row shows the text in its first segment and the other rows are blank.
 
-This happens once, on the first launch after the update, and only for those four worksheets.  The values involved are the last numbers typed, not user data of lasting value.  See the open question below.
+This happens once, on the first launch after the update, and only for those four worksheets.  The values involved are the last numbers typed, not user data of lasting value, so the shift is accepted and no remapping is done.
 
 ## Open Questions
 
-- **Saved source indices after the new rows are inserted.**  Options:
-  1. Accept the one-time shift described in the Migration Plan.
-  2. Remap old indices once, using a table of the four templates' old row orders.
-  3. Store the source row's expression with its index from now on and look rows up by expression, falling back to the index.  This protects later template edits (and Phase 12), but it does not fix existing saved data without option 2 as well.
+None.  These were decided after implementation:
 
-  Recommendation: option 1, because the affected data is short-lived.
-- Whether the dividers moving during typing (first risk above) is acceptable on a device, or widths should hold their maximum while the row has focus.
+- **Saved source indices after the new rows are inserted.**  The one-time shift described in the Migration Plan is accepted.  It happens once, and only to the last numbers typed into four worksheets.  Two alternatives were considered: remapping the old indices once from a table of the four templates' old row orders, and storing each saved source's row expression and looking rows up by it.  Revisit the expression lookup if row changes become common once worksheets are user-editable (Phase 12).
+- **Dividers moving while the user types.**  Acceptable as is, confirmed on a device.  The numbers are right-aligned, so new text only pushes the segments to its left further left.
+- **Initial scroll position of an overflowing row.**  The row stays scrolled to the left at first, confirmed on a device.  The first member is always the largest unit, so it is the one to show first.

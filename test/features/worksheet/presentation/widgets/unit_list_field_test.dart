@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:unitary/features/worksheet/presentation/widgets/copy_value_gesture.dart';
 import 'package:unitary/features/worksheet/presentation/widgets/unit_list_field.dart';
 
 /// Hosts a [UnitListField] and keeps its text in step with [onChanged], as
@@ -379,6 +380,55 @@ void main() {
 
     setUp(() => copied = []);
 
+    testWidgets('a long press copies the row as a sum', (tester) async {
+      await pumpField(tester, text: '3;3.3700787', onCopy: copied.add);
+      await tester.longPress(segments().last);
+      await tester.pumpAndSettle();
+      expect(copied, ['3 ft + 3.3700787 in']);
+      // The copy gesture wins over the text field's own long press, so the
+      // field neither takes focus nor selects its text.
+      expect(segment(tester, 1).focusNode!.hasFocus, isFalse);
+      expect(segment(tester, 1).controller!.selection.isCollapsed, isTrue);
+    });
+
+    testWidgets('a long press on the focused segment selects text', (
+      tester,
+    ) async {
+      await pumpField(tester, text: '3;3.3700787', onCopy: copied.add);
+      await tester.tap(segments().last);
+      await tester.pumpAndSettle();
+      await tester.longPress(segments().last);
+      await tester.pumpAndSettle();
+      expect(copied, isEmpty);
+      expect(segment(tester, 1).controller!.selection.isCollapsed, isFalse);
+    });
+
+    testWidgets('a long press on another segment of the focused row copies', (
+      tester,
+    ) async {
+      await pumpField(tester, text: '3;3.3700787', onCopy: copied.add);
+      await tester.tap(segments().last);
+      await tester.pumpAndSettle();
+      await tester.longPress(segments().first);
+      await tester.pumpAndSettle();
+      expect(copied, ['3 ft + 3.3700787 in']);
+    });
+
+    testWidgets('a tap still focuses the segment', (tester) async {
+      await pumpField(tester, text: '3;3', onCopy: copied.add);
+      await tester.tap(segments().last);
+      await tester.pumpAndSettle();
+      expect(segment(tester, 1).focusNode!.hasFocus, isTrue);
+      expect(copied, isEmpty);
+    });
+
+    testWidgets('a long press on an empty row copies nothing', (tester) async {
+      await pumpField(tester, text: ';', onCopy: copied.add);
+      await tester.longPress(segments().first);
+      await tester.pumpAndSettle();
+      expect(copied, isEmpty);
+    });
+
     testWidgets('every segment exposes a Copy value action', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpField(tester, text: '0;3', onCopy: copied.add);
@@ -421,7 +471,7 @@ void main() {
     testWidgets('copying an empty row copies nothing', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpField(tester, text: ';', onCopy: copied.add);
-      final node = tester.getSemantics(find.byType(GestureDetector).first);
+      final node = tester.getSemantics(find.byType(CopyValueGesture).first);
       final actionId = CustomSemanticsAction.getIdentifier(
         const CustomSemanticsAction(label: 'Copy value'),
       );

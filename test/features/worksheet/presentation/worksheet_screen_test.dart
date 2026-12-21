@@ -503,6 +503,75 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a long press on a value field copies it', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '1000');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      // The millimeter row shows 1.
+      final field = find.byType(TextField).at(1);
+      await tester.longPress(field);
+      await tester.pump();
+
+      expect(lastClipboardText(), '1');
+      expect(find.text('Copied 1'), findsOneWidget);
+      final editable = tester.widget<EditableText>(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      );
+      expect(editable.focusNode.hasFocus, isFalse);
+      expect(editable.controller.selection.isCollapsed, isTrue);
+    });
+
+    testWidgets('a long press on the focused field selects text', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, '1000');
+      await tester.pumpAndSettle();
+
+      await tester.longPress(field);
+      await tester.pumpAndSettle();
+
+      expect(lastClipboardText(), isNull);
+      final editable = tester.widget<EditableText>(
+        find.descendant(of: field, matching: find.byType(EditableText)),
+      );
+      expect(editable.focusNode.hasFocus, isTrue);
+      expect(editable.controller.selection.isCollapsed, isFalse);
+    });
+
+    testWidgets('a long press on a unit list row copies it as a sum', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(
+        tester.element(find.byType(WorksheetScreen)),
+      ).read(worksheetProvider.notifier).onRowChanged('length', 3, '63');
+      await tester.pump();
+
+      await tester.longPress(
+        find
+            .descendant(
+              of: find.byType(UnitListField),
+              matching: find.byType(TextField),
+            )
+            .first,
+      );
+      await tester.pump();
+
+      expect(lastClipboardText(), '5 ft + 3 in');
+      expect(find.text('Copied 5 ft + 3 in'), findsOneWidget);
+    });
+
     testWidgets('Copy value action on an empty field is a no-op', (
       tester,
     ) async {

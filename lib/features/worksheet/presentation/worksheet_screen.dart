@@ -1,5 +1,4 @@
-import 'package:flutter/semantics.dart'
-    show CustomSemanticsAction, SemanticsValidationResult;
+import 'package:flutter/semantics.dart' show SemanticsValidationResult;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import '../models/worksheet.dart';
 import '../services/worksheet_engine.dart';
 import '../state/worksheet_provider.dart';
 import '../state/worksheet_state.dart';
+import 'widgets/copy_value_gesture.dart';
 import 'widgets/unit_list_field.dart';
 import 'widgets/worksheet_banner.dart';
 
@@ -331,109 +331,99 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                     onCopy: (text) => _copyText(context, text),
                     onFocused: () => _onRowFocused(activeId, i),
                   )
-                : Semantics(
-                    // Expose the long-press copy gesture as a discoverable action in
-                    // the assistive-technology actions menu.
-                    customSemanticsActions: {
-                      const CustomSemanticsAction(label: 'Copy value'): () =>
-                          _copyText(context, controllers[i].text),
-                    },
-                    child: GestureDetector(
-                      onLongPress: () =>
-                          _copyText(context, controllers[i].text),
-                      child: Focus(
-                        onFocusChange: (focused) {
-                          if (focused) {
-                            _onRowFocused(activeId, i);
-                          }
-                        },
-                        // This inner Semantics must wrap the TextField directly: its
-                        // validationResult then merges into the text field's own
-                        // semantics node, so assistive technology announces the error
-                        // state as first-class field state.  (On the outer wrapper
-                        // above it would stay on the wrapper's node instead.)
-                        child: Semantics(
-                          validationResult: values[i].isError
-                              ? SemanticsValidationResult.invalid
-                              : SemanticsValidationResult.none,
-                          child: TextField(
-                            controller: controllers[i],
-                            style: values[i].isError
-                                ? TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  )
-                                : null,
-                            // Numbers are right-aligned; an error message reads
-                            // from its icon on the left.
-                            textAlign: values[i].isError
-                                ? TextAlign.left
-                                : TextAlign.right,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                              signed: true,
+                : CopyValueGesture(
+                    onCopy: () => _copyText(context, controllers[i].text),
+                    child: Focus(
+                      onFocusChange: (focused) {
+                        if (focused) {
+                          _onRowFocused(activeId, i);
+                        }
+                      },
+                      // This inner Semantics must wrap the TextField directly: its
+                      // validationResult then merges into the text field's own
+                      // semantics node, so assistive technology announces the error
+                      // state as first-class field state.  (On the outer wrapper
+                      // above it would stay on the wrapper's node instead.)
+                      child: Semantics(
+                        validationResult: values[i].isError
+                            ? SemanticsValidationResult.invalid
+                            : SemanticsValidationResult.none,
+                        child: TextField(
+                          controller: controllers[i],
+                          style: values[i].isError
+                              ? TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                )
+                              : null,
+                          // Numbers are right-aligned; an error message reads
+                          // from its icon on the left.
+                          textAlign: values[i].isError
+                              ? TextAlign.left
+                              : TextAlign.right,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                            signed: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(
+                                r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$',
+                              ),
                             ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(
-                                  r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$',
-                                ),
-                              ),
-                            ],
-                            decoration: InputDecoration(
-                              border: const OutlineInputBorder(),
-                              // Source-row indicator: the fill tint below is far too
-                              // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
-                              // source row gets a primary border at double width —
-                              // the color clears 3:1 against the surface and the
-                              // width difference is the non-color cue (WCAG 1.4.1).
-                              // The border draws inward, leaving field geometry
-                              // unchanged.
-                              enabledBorder: isActive
-                                  ? OutlineInputBorder(
-                                      borderSide: BorderSide(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        width: 2,
-                                      ),
-                                    )
-                                  : null,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              // Non-color error indicator, matching the freeform error
-                              // display; the semantic label conveys the error state to
-                              // assistive technology alongside the message text.
-                              prefixIcon: values[i].isError
-                                  ? Icon(
-                                      Icons.error_outline,
+                          ],
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            // Source-row indicator: the fill tint below is far too
+                            // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
+                            // source row gets a primary border at double width —
+                            // the color clears 3:1 against the surface and the
+                            // width difference is the non-color cue (WCAG 1.4.1).
+                            // The border draws inward, leaving field geometry
+                            // unchanged.
+                            enabledBorder: isActive
+                                ? OutlineInputBorder(
+                                    borderSide: BorderSide(
                                       color: Theme.of(
                                         context,
-                                      ).colorScheme.error,
-                                      size: 20,
-                                      semanticLabel: 'Error',
-                                    )
-                                  : null,
-                              // The default prefix-icon minimum (48 dp) would make
-                              // erroring fields taller than normal ones.
-                              prefixIconConstraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 0,
-                              ),
-                              fillColor: isActive
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer.withValues(
-                                      alpha: 0.3,
-                                    )
-                                  : null,
-                              filled: isActive,
+                                      ).colorScheme.primary,
+                                      width: 2,
+                                    ),
+                                  )
+                                : null,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
                             ),
-                            onChanged: (text) =>
-                                _onRowChanged(activeId, i, text),
+                            // Non-color error indicator, matching the freeform error
+                            // display; the semantic label conveys the error state to
+                            // assistive technology alongside the message text.
+                            prefixIcon: values[i].isError
+                                ? Icon(
+                                    Icons.error_outline,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.error,
+                                    size: 20,
+                                    semanticLabel: 'Error',
+                                  )
+                                : null,
+                            // The default prefix-icon minimum (48 dp) would make
+                            // erroring fields taller than normal ones.
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 0,
+                            ),
+                            fillColor: isActive
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer.withValues(
+                                    alpha: 0.3,
+                                  )
+                                : null,
+                            filled: isActive,
                           ),
+                          onChanged: (text) => _onRowChanged(activeId, i, text),
                         ),
                       ),
                     ),

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/semantics.dart'
-    show CustomSemanticsAction, SemanticsValidationResult;
+import 'package:flutter/semantics.dart' show SemanticsValidationResult;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../shared/utils/quantity_formatter.dart';
+import 'copy_value_gesture.dart';
 
 /// Writes a unit list row's [segments] as a sum, as freeform mode writes a
 /// unit list result: `3 ft + 3 in`, `-5 ft - 3 in`, `45° + 30′`.
@@ -474,50 +474,45 @@ class _UnitListFieldState extends State<UnitListField> {
 
   Widget _buildSegment(BuildContext context, int index, String? suffix) {
     final isLast = index == widget.members.length - 1;
-    return Semantics(
-      customSemanticsActions: {
-        const CustomSemanticsAction(label: 'Copy value'): _copy,
-      },
-      child: GestureDetector(
-        onLongPress: _copy,
-        // This inner Semantics wraps the TextField directly, so its label and
-        // validation result merge into the text field's own semantics node.
-        child: Semantics(
-          label: '${widget.rowLabel}, ${widget.members[index]}',
-          validationResult: widget.isError
-              ? SemanticsValidationResult.invalid
-              : SemanticsValidationResult.none,
-          child: TextField(
-            controller: _controllers[index],
-            focusNode: _focusNodes[index],
-            textAlign: TextAlign.right,
-            keyboardType: const TextInputType.numberWithOptions(
-              decimal: true,
-              signed: true,
-            ),
-            textInputAction: isLast ? null : TextInputAction.next,
-            onSubmitted: isLast
-                ? null
-                : (_) => _focusNodes[index + 1].requestFocus(),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(
-                RegExp(r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$'),
-              ),
-            ],
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: UnitListField._horizontalPadding,
-                vertical: 10,
-              ),
-              suffixText: suffix,
-              // The segments have no label, so this only keeps the unit
-              // visible while the segment is empty and unfocused.
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-            ),
-            onChanged: (_) => _onSegmentChanged(),
+    return CopyValueGesture(
+      onCopy: _copy,
+      // This inner Semantics wraps the TextField directly, so its label and
+      // validation result merge into the text field's own semantics node.
+      child: Semantics(
+        label: '${widget.rowLabel}, ${widget.members[index]}',
+        validationResult: widget.isError
+            ? SemanticsValidationResult.invalid
+            : SemanticsValidationResult.none,
+        child: TextField(
+          controller: _controllers[index],
+          focusNode: _focusNodes[index],
+          textAlign: TextAlign.right,
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
           ),
+          textInputAction: isLast ? null : TextInputAction.next,
+          onSubmitted: isLast
+              ? null
+              : (_) => _focusNodes[index + 1].requestFocus(),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(
+              RegExp(r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$'),
+            ),
+          ],
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: UnitListField._horizontalPadding,
+              vertical: 10,
+            ),
+            suffixText: suffix,
+            // The segments have no label, so this only keeps the unit
+            // visible while the segment is empty and unfocused.
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+          ),
+          onChanged: (_) => _onSegmentChanged(),
         ),
       ),
     );

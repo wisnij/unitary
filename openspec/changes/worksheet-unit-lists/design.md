@@ -92,6 +92,8 @@ Long-pressing any segment of a unit list row (and the row's "Copy value" semanti
 - Each remaining segment is written as its text followed by the member unit, using the spacing rule from D7 and `formatOutputUnit`.  No `1|d` folding is done, because the counts are raw text.
 - Parts are joined with ` + `.  A part whose text starts with `-` is joined with ` - ` and its sign is dropped, except for the first part, which keeps its sign.  So `-3 │ -3` copies as `-3 ft - 3 in`, matching freeform.
 
+Plain rows and unit list segments share one widget for the gesture and its semantics action (`CopyValueGesture`).  A text field claims a long press after `kLongPressTimeout` (500 ms) to select text, and a `GestureDetector` around it with the same timeout always loses, because the field's timer starts first.  `CopyValueGesture` uses a `LongPressGestureRecognizer` with a 400 ms timeout, Android's own default, so the copy wins the gesture and the field neither takes focus nor selects text.  Double-tapping still selects text in the field.  A press that starts while the focus is inside the wrapped field is ignored by the copy recognizer, so on the focused field (or focused segment) the long press selects text and shows the text menu.  Other segments of a focused unit list row still copy.
+
 The label long-press, which copies the source row's text into the pressed row, is a no-op when either row is a unit list row.  The texts have different shapes, and inventing a conversion between them would make the gesture do two different things.
 
 ### D9. Focus order

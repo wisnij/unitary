@@ -630,9 +630,62 @@ void main() {
 
   group('WorksheetScreen label column', () {
     double labelColumnWidth(WidgetTester tester) =>
-        tester.getTopLeft(find.byType(TextField).first).dx -
-        tester.getTopLeft(find.byType(Table)).dx -
+        tester.getTopRight(find.byType(Table)).dx -
+        tester.getTopRight(find.byType(TextField).first).dx -
         8; // spacer column
+
+    testWidgets('labels sit to the right of their fields', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      // The fields come first, so each number sits right next to the label
+      // that names it.
+      final fieldRect = tester.getRect(find.byType(TextField).at(1));
+      final labelRect = tester.getRect(find.text('millimeter')); // row 1
+      expect(labelRect.left, greaterThanOrEqualTo(fieldRect.right));
+      expect(labelRect.center.dy, closeTo(fieldRect.center.dy, 12));
+    });
+
+    testWidgets('a screen reader reads each label before its field', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      // The field has no label of its own: the label read just before it
+      // names it.  The label must still come first even though it is drawn
+      // after the field.
+      final order = tester.semantics.simulatedAccessibilityTraversal().toList();
+      int indexOf(bool Function(SemanticsNode) test) => order.indexWhere(test);
+      final millimeter = indexOf((n) => n.label.contains('millimeter'));
+      final centimeter = indexOf((n) => n.label.contains('centimeter'));
+      final fields = [
+        for (var i = 0; i < order.length; i++)
+          if (order[i].flagsCollection.isTextField) i,
+      ];
+      expect(millimeter, isNonNegative);
+      expect(fields[1], greaterThan(millimeter));
+      expect(fields[1], lessThan(centimeter));
+
+      handle.dispose();
+    });
+
+    testWidgets('labels are left-aligned within their column', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      final names = tester.getTopLeft(find.text('millimeter')).dx;
+      final expressions = tester.getTopLeft(find.text('mm')).dx;
+      final otherNames = tester.getTopLeft(find.text('foot-inch')).dx;
+      expect(expressions, closeTo(names, 0.5));
+      expect(otherNames, closeTo(names, 0.5));
+    });
 
     testWidgets('a short-label template has a column narrower than 130 dp', (
       tester,

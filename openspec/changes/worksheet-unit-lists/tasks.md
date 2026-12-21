@@ -54,7 +54,7 @@
 ## 7. Verification
 
 - [x] 7.1 Run `flutter test --reporter failures-only` and `flutter analyze`, and check that coverage stays above the CI floor
-- [ ] 7.2 Check on a device: the four new rows on a phone, typing in segments, dividers moving while typing, sideways scrolling inside the vertical list (use a temporary longer list), right alignment in every worksheet
+- [x] 7.2 Check on a device: the four new rows on a phone, typing in segments, dividers moving while typing, sideways scrolling inside the vertical list (use a temporary longer list), right alignment in every worksheet
 - [ ] 7.3 Check with TalkBack: segment labels, the copy action, and moving between segments
 - [x] 7.4 Decide the open questions in `design.md` (saved source indices after the new rows; whether dividers moving while typing is acceptable)
 

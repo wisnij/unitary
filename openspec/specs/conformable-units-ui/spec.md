@@ -158,7 +158,7 @@ Each list item SHALL display:
   - If `functionLabel` is non-null: the `functionLabel` string (e.g.
     `'[function]'` or `'[piecewise linear function]'`)
   - Else if `definitionExpression` is non-null: the `definitionExpression`
-    string
+    string (for a unit list alias, its definition, e.g. `'ft;in;1|8 in'`)
   - Else: the string `'[primitive unit]'`
 
 #### Scenario: Modal lists conformable entries for evaluated dimension
@@ -166,7 +166,8 @@ Each list item SHALL display:
 - **WHEN** the "Convert from" expression evaluates to a length quantity and the
   button is pressed
 - **THEN** the modal contains list items for `m`, `ft`, `km`, and other
-  registered length units and functions, sorted case-insensitively by name
+  registered length units, functions, and unit list aliases, sorted
+  case-insensitively by name
 
 #### Scenario: Derived unit item shows definition expression
 
@@ -203,6 +204,18 @@ Each list item SHALL display:
   `definitionExpression: '8 bit'`
 - **THEN** the list item's secondary text is `'8 bit'`
 
+#### Scenario: Unit list aliases are listed
+
+- **WHEN** the "Convert from" field contains `m` and the button is pressed
+- **THEN** the modal contains items for `ftin`, `ftin1`, `ftin2`, `ftin4`,
+  `ftin8`, `ftin16`, `ftin32`, `ftin64`, and `inchfine`
+
+#### Scenario: Unit list alias item shows its definition
+
+- **WHEN** the modal contains an entry for the unit list alias `ftin`
+- **THEN** the list item's primary text is `'ftin'` and its secondary text is
+  `'ft;in;1|8 in'`
+
 ### Requirement: Selecting a list item overwrites the Convert-to field
 
 Tapping a list item SHALL dismiss the modal and replace the entire contents of
@@ -232,3 +245,10 @@ user had typed the new value.
 - **WHEN** the user selects an entry from the modal and the evaluation mode is
   real-time
 - **THEN** evaluation runs with the updated "Convert to" value
+
+#### Scenario: Selecting a unit list alias converts to the unit list
+
+- **WHEN** the "Convert from" field contains `m` and the user taps the entry
+  `'ftin'`
+- **THEN** the modal is dismissed, the "Convert to" field contains `'ftin'`,
+  and the result is the unit list conversion of `m` to `ftin`

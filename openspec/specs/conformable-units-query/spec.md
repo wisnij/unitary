@@ -3,8 +3,9 @@
 ## Purpose
 
 Provide a `ConformableEntry` data class and a `UnitRepository.findConformable`
-method that, given a target dimension, return all registered units and functions
-whose resolved dimension matches that target, sorted case-insensitively by name.
+method that, given a target dimension, return all registered units, functions,
+and unit list aliases whose resolved dimension matches that target, sorted
+case-insensitively by name.
 
 ---
 

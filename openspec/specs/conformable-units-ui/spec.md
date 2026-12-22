@@ -3,8 +3,9 @@
 ## Purpose
 
 Provide a freeform-page AppBar button that opens a modal bottom sheet listing
-all units and functions conformable with the currently evaluated quantity,
-allowing the user to select one and populate the "Convert to" field.
+all units, functions, and unit list aliases conformable with the currently
+evaluated quantity, allowing the user to select one and populate the "Convert
+to" field.
 
 ---
 

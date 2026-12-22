@@ -56,6 +56,17 @@ void main() {
       expect(result.roundingNote, isNull);
     });
 
+    test('symbol members are not spaced', () {
+      expect(
+        convert('45.5 degree', '°;′;″').formattedResult,
+        '= 45° + 30′',
+      );
+    });
+
+    test('fractional count on a symbol member is not spaced', () {
+      expect(convert('1.5 arcsec', '′;″').formattedResult, '= 1.5″');
+    });
+
     test('repeat-last list result', () {
       final result = convert('m', 'ft;in;1|8in;');
       expect(

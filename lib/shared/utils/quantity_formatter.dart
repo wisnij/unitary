@@ -122,6 +122,23 @@ String formatOutputUnit(String unit) {
   return unit;
 }
 
+/// Matches a letter, digit, or whitespace character in any script.
+final _wordCharacterPattern = RegExp(r'[\p{L}\p{N}\s]', unicode: true);
+
+/// Whether [unit] is a symbol unit, written with no letters, digits, or
+/// whitespace (such as `°`, `′`, and `″`).
+///
+/// A count is written directly against a symbol unit (`45°`) and separated
+/// from any other unit by a space (`3 ft`).
+bool isSymbolUnit(String unit) =>
+    unit.isNotEmpty && !_wordCharacterPattern.hasMatch(unit);
+
+/// Writes a formatted [count] followed by [unit], passed through
+/// [formatOutputUnit]: `3 ft`, `2 × 1|8 in`, or `45°` for a symbol unit
+/// (see [isSymbolUnit]).
+String formatCountWithUnit(String count, String unit) =>
+    isSymbolUnit(unit) ? '$count$unit' : '$count ${formatOutputUnit(unit)}';
+
 /// Matches a unit list member written as `1|d ...`, capturing the
 /// denominator `d`.
 final _unitFractionPattern = RegExp(
@@ -145,7 +162,8 @@ final _unfoldablePattern = RegExp(r'[-+^]|\*\*');
 /// the first term, and `2|8^2 in` raises the new fraction to the power.
 /// Every other count is followed by the member passed through
 /// [formatOutputUnit] (`3 ft`, `2.9606299 × 1|8in`, `0 × 1|8in`,
-/// `3 (1|8 in + 1 mm)`).  Parts are joined with
+/// `3 (1|8 in + 1 mm)`), with no space before a symbol unit (`45°`; see
+/// [isSymbolUnit]).  Parts are joined with
 /// ` + `, or with a leading `-` and ` - ` when the breakdown is negative.
 String formatUnitListResult(
   UnitListBreakdown breakdown,
@@ -188,7 +206,7 @@ String _formatUnitListPart(
     precision: precision,
     notation: notation,
   );
-  return '$count ${formatOutputUnit(member)}';
+  return formatCountWithUnit(count, member);
 }
 
 /// The note shown with a unit list result whose remainder was discarded.

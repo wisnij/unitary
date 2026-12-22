@@ -360,13 +360,18 @@ lib/core/domain/data/predefined_units.dart  (generated Dart)
 - **Model** (`worksheet.dart`): `WorksheetTemplate` (id, name, rows, optional
   banner) with `WorksheetRow`s.  Each row has a label, an expression string
   (compound expressions like `m/s` or `ft^2` are supported), and a
-  `WorksheetRowKind`: `UnitRow` for ratio-based conversion or `FunctionRow`
+  `WorksheetRowKind`: `UnitRow` for ratio-based conversion, `FunctionRow`
   for function forward/inverse application (used by non-zero-origin
-  temperature scales).
+  temperature scales), or `UnitListRow` for a unit list such as `ft;in` or
+  the alias `hms`.  A unit list row's cell text is its segment texts joined
+  with `;` (`"3;3.3700787"`), so the engine, state, and persistence carry
+  one string per row for every kind.
 - **Engine** (`worksheet_engine.dart`): `computeWorksheet()` takes the
   template, source row, and source value, and computes every other row's
   display value – unit-ratio math for `UnitRow`s, `call()`/`callInverse()`
-  for `FunctionRow`s – returning per-row error strings on dimension mismatch.
+  for `FunctionRow`s, and for `UnitListRow`s the sum of the segments as a
+  source or the plain-mode unit list breakdown as a target – returning
+  per-row error strings on dimension mismatch.
   The engine is pure Dart and synchronous (~150–190 µs per full recompute).
 - **Templates**: 12 predefined worksheets (Angle, Area, Currency, Digital
   Storage, Energy, Length, Mass, Pressure, Speed, Temperature, Time, Volume)

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:unitary/core/domain/models/unit_list.dart';
 import 'package:unitary/core/domain/models/unit_repository.dart';
 import 'package:unitary/core/domain/parser/ast.dart';
 import 'package:unitary/core/domain/parser/expression_parser.dart';
@@ -33,59 +34,112 @@ void main() {
       for (final template in predefinedWorksheets) {
         for (final row in template.rows) {
           final node = parser.parseQuery(row.expression);
+          final reason =
+              '${template.id}/${row.expression}: parseQuery returned '
+              '${node.runtimeType} but kind is ${row.kind.runtimeType}';
           if (node is FunctionNameNode) {
+            expect(row.kind, isA<FunctionRow>(), reason: reason);
+          } else if (node is UnitListNode) {
+            expect(row.kind, isA<UnitListRow>(), reason: reason);
             expect(
-              row.kind,
-              isA<FunctionRow>(),
-              reason:
-                  '${template.id}/${row.expression}: '
-                  'parseQuery returned FunctionNameNode but kind is ${row.kind.runtimeType}',
+              node.mode,
+              UnitListMode.plain,
+              reason: '${template.id}/${row.expression} has a terminator',
             );
           } else {
-            expect(
-              row.kind,
-              isA<UnitRow>(),
-              reason:
-                  '${template.id}/${row.expression}: '
-                  'parseQuery returned ${node.runtimeType} but kind is ${row.kind.runtimeType}',
-            );
+            expect(row.kind, isA<UnitRow>(), reason: reason);
           }
         }
       }
     });
+
+    /// The value a row is ordered by: its first member's for a unit list
+    /// row, its expression's otherwise.
+    double magnitudeOf(WorksheetRow row) {
+      if (row.kind is UnitListRow) {
+        final node = parser.parseQuery(row.expression) as UnitListNode;
+        return parser.evaluate(node.members.first.text).value;
+      }
+      return parser.evaluate(row.expression).value;
+    }
 
     test('magnitude-ordered templates are ordered smallest to largest', () {
       for (final template in predefinedWorksheets) {
         if (template.ordering != WorksheetOrdering.magnitude) {
           continue;
         }
+        WorksheetRow? prev;
         double? prevValue;
-        String? prevExpression;
         for (final row in template.rows) {
-          final qty = parser.evaluate(row.expression);
-          if (prevValue != null) {
-            if (qty.value == prevValue) {
+          final value = magnitudeOf(row);
+          if (prev != null) {
+            final isList = row.kind is UnitListRow;
+            final prevIsList = prev.kind is UnitListRow;
+            if (value == prevValue && isList == prevIsList) {
               expect(
-                row.expression.compareTo(prevExpression!) >= 0,
+                row.expression.compareTo(prev.expression) >= 0,
                 isTrue,
                 reason:
-                    '${template.id}: equal-magnitude rows "${row.expression}" and '
-                    '"$prevExpression" are in wrong expression order',
+                    '${template.id}: equal-magnitude rows "${row.expression}" '
+                    'and "${prev.expression}" are in wrong expression order',
+              );
+            } else if (value == prevValue) {
+              expect(
+                isList,
+                isTrue,
+                reason:
+                    '${template.id}: unit list row "${prev.expression}" comes '
+                    'before plain row "${row.expression}" of equal magnitude',
               );
             } else {
               expect(
-                qty.value,
-                greaterThanOrEqualTo(prevValue),
+                value,
+                greaterThan(prevValue!),
                 reason:
-                    '${template.id}: "${row.expression}" (${qty.value}) is smaller '
-                    'than "$prevExpression" ($prevValue)',
+                    '${template.id}: "${row.expression}" ($value) is smaller '
+                    'than "${prev.expression}" ($prevValue)',
               );
             }
           }
-          prevValue = qty.value;
-          prevExpression = row.expression;
+          prev = row;
+          prevValue = value;
         }
       }
+    });
+
+    test('each unit list row follows the row of its first member', () {
+      final expected = {
+        'angle': ('degree', '°;′;″'),
+        'length': ('ft', 'ft;in'),
+        'mass': ('lb', 'lb;oz'),
+        'time': ('hr', 'hr;min;sec'),
+      };
+      for (final MapEntry(key: id, value: (plain, list)) in expected.entries) {
+        final expressions = predefinedWorksheets
+            .firstWhere((t) => t.id == id)
+            .rows
+            .map((r) => r.expression)
+            .toList();
+        expect(
+          expressions.indexOf(list),
+          expressions.indexOf(plain) + 1,
+          reason: '$id: "$list" should follow "$plain"',
+        );
+      }
+    });
+
+    test('unit list rows have the expected labels', () {
+      final labels = {
+        for (final template in predefinedWorksheets)
+          for (final row in template.rows)
+            if (row.kind is UnitListRow) row.expression: row.label,
+      };
+      expect(labels, {
+        '°;′;″': 'degree-min-sec',
+        'ft;in': 'foot-inch',
+        'lb;oz': 'pound-ounce',
+        'hr;min;sec': 'hour-min-sec',
+      });
     });
 
     test(
@@ -99,6 +153,16 @@ void main() {
             continue;
           }
           final refDim = parser.evaluate(unitRows.first.expression).dimension;
+          for (final row in template.rows.where((r) => r.kind is UnitListRow)) {
+            final node = parser.parseQuery(row.expression) as UnitListNode;
+            for (final member in node.members) {
+              expect(
+                parser.evaluate(member.text).dimension,
+                refDim,
+                reason: '${template.id}/${row.expression}/${member.text}',
+              );
+            }
+          }
           for (final row in unitRows.skip(1)) {
             final dim = parser.evaluate(row.expression).dimension;
             expect(
@@ -145,16 +209,16 @@ void main() {
         expect(template.name, equals('Angle'));
       });
 
-      test('has 10 rows', () {
-        expect(template.rows, hasLength(10));
+      test('has 11 rows', () {
+        expect(template.rows, hasLength(11));
       });
 
-      test('all rows are UnitRow', () {
+      test('°;′;″ is the only UnitListRow; the rest are UnitRow', () {
         for (final row in template.rows) {
           expect(
             row.kind,
-            isA<UnitRow>(),
-            reason: '${row.expression} is not UnitRow',
+            row.expression == '°;′;″' ? isA<UnitListRow>() : isA<UnitRow>(),
+            reason: row.expression,
           );
         }
       });
@@ -170,6 +234,7 @@ void main() {
             'arcmin',
             'gon',
             'degree',
+            '°;′;″',
             'radian',
             'sextant',
             'rightangle',
@@ -185,16 +250,16 @@ void main() {
         template = predefinedWorksheets.firstWhere((t) => t.id == 'length');
       });
 
-      test('has 10 rows', () {
-        expect(template.rows, hasLength(10));
+      test('has 11 rows', () {
+        expect(template.rows, hasLength(11));
       });
 
-      test('all rows are UnitRow', () {
+      test('ft;in is the only UnitListRow; the rest are UnitRow', () {
         for (final row in template.rows) {
           expect(
             row.kind,
-            isA<UnitRow>(),
-            reason: '${row.expression} is not UnitRow',
+            row.expression == 'ft;in' ? isA<UnitListRow>() : isA<UnitRow>(),
+            reason: row.expression,
           );
         }
       });
@@ -209,6 +274,7 @@ void main() {
             'cm',
             'in',
             'ft',
+            'ft;in',
             'yd',
             'm',
             'km',
@@ -225,13 +291,17 @@ void main() {
         template = predefinedWorksheets.firstWhere((t) => t.id == 'mass');
       });
 
-      test('has 10 rows', () {
-        expect(template.rows, hasLength(10));
+      test('has 11 rows', () {
+        expect(template.rows, hasLength(11));
       });
 
-      test('all rows are UnitRow', () {
+      test('lb;oz is the only UnitListRow; the rest are UnitRow', () {
         for (final row in template.rows) {
-          expect(row.kind, isA<UnitRow>());
+          expect(
+            row.kind,
+            row.expression == 'lb;oz' ? isA<UnitListRow>() : isA<UnitRow>(),
+            reason: row.expression,
+          );
         }
       });
 
@@ -245,6 +315,7 @@ void main() {
             'g',
             'oz',
             'lb',
+            'lb;oz',
             'kg',
             'stone',
             'uston',
@@ -261,13 +332,19 @@ void main() {
         template = predefinedWorksheets.firstWhere((t) => t.id == 'time');
       });
 
-      test('has 10 rows', () {
-        expect(template.rows, hasLength(10));
+      test('has 11 rows', () {
+        expect(template.rows, hasLength(11));
       });
 
-      test('all rows are UnitRow', () {
+      test('hr;min;sec is the only UnitListRow; the rest are UnitRow', () {
         for (final row in template.rows) {
-          expect(row.kind, isA<UnitRow>());
+          expect(
+            row.kind,
+            row.expression == 'hr;min;sec'
+                ? isA<UnitListRow>()
+                : isA<UnitRow>(),
+            reason: row.expression,
+          );
         }
       });
 
@@ -282,6 +359,7 @@ void main() {
             's',
             'min',
             'hr',
+            'hr;min;sec',
             'd',
             'wk',
             'yr',

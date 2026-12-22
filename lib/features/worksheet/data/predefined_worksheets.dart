@@ -2,6 +2,7 @@ import '../models/worksheet.dart';
 
 const UnitRow _unit = UnitRow();
 const FunctionRow _func = FunctionRow();
+const UnitListRow _list = UnitListRow();
 const CurrencyRatesBanner _currencyRatesBanner = CurrencyRatesBanner();
 
 /// The 12 predefined worksheet templates.
@@ -21,6 +22,11 @@ const List<WorksheetTemplate> predefinedWorksheets = [
       WorksheetRow(label: 'arcminute', expression: 'arcmin', kind: _unit),
       WorksheetRow(label: 'gradian', expression: 'gon', kind: _unit),
       WorksheetRow(label: 'degree', expression: 'degree', kind: _unit),
+      WorksheetRow(
+        label: 'degree-min-sec',
+        expression: '°;′;″',
+        kind: _list,
+      ),
       WorksheetRow(label: 'radian', expression: 'radian', kind: _unit),
       WorksheetRow(label: 'sextant', expression: 'sextant', kind: _unit),
       WorksheetRow(label: 'right angle', expression: 'rightangle', kind: _unit),
@@ -116,6 +122,7 @@ const List<WorksheetTemplate> predefinedWorksheets = [
       WorksheetRow(label: 'centimeter', expression: 'cm', kind: _unit),
       WorksheetRow(label: 'inch', expression: 'in', kind: _unit),
       WorksheetRow(label: 'foot', expression: 'ft', kind: _unit),
+      WorksheetRow(label: 'foot-inch', expression: 'ft;in', kind: _list),
       WorksheetRow(label: 'yard', expression: 'yd', kind: _unit),
       WorksheetRow(label: 'meter', expression: 'm', kind: _unit),
       WorksheetRow(label: 'kilometer', expression: 'km', kind: _unit),
@@ -133,6 +140,7 @@ const List<WorksheetTemplate> predefinedWorksheets = [
       WorksheetRow(label: 'gram', expression: 'g', kind: _unit),
       WorksheetRow(label: 'ounce', expression: 'oz', kind: _unit),
       WorksheetRow(label: 'pound', expression: 'lb', kind: _unit),
+      WorksheetRow(label: 'pound-ounce', expression: 'lb;oz', kind: _list),
       WorksheetRow(label: 'kilogram', expression: 'kg', kind: _unit),
       WorksheetRow(label: 'stone', expression: 'stone', kind: _unit),
       WorksheetRow(label: 'short ton', expression: 'uston', kind: _unit),
@@ -198,6 +206,11 @@ const List<WorksheetTemplate> predefinedWorksheets = [
       WorksheetRow(label: 'second', expression: 's', kind: _unit),
       WorksheetRow(label: 'minute', expression: 'min', kind: _unit),
       WorksheetRow(label: 'hour', expression: 'hr', kind: _unit),
+      WorksheetRow(
+        label: 'hour-min-sec',
+        expression: 'hr;min;sec',
+        kind: _list,
+      ),
       WorksheetRow(label: 'day', expression: 'd', kind: _unit),
       WorksheetRow(label: 'week', expression: 'wk', kind: _unit),
       WorksheetRow(label: 'year', expression: 'yr', kind: _unit),

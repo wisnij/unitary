@@ -334,7 +334,9 @@ user's precision, and the user's notation, into a single result string:
 - Any other whole-number count SHALL be written as the count formatted with
   `formatValue`, a space, and the member text passed through
   `formatOutputUnit` (e.g. `3 ft`, `3 × 1 ft`, `2 × 3|4 cup`,
-  `3 × 1|2 cup`, `0 × 1|8 in`, `3 (1|8 in + 1 mm)`).
+  `3 × 1|2 cup`, `0 × 1|8 in`, `3 (1|8 in + 1 mm)`).  The space SHALL be
+  left out when the member text contains no letters, digits, or whitespace
+  (e.g. `45°`, `30′`, `12.5″`).
 - A fractional count SHALL be written the same way (e.g. `2.9606299 × 1|8in`,
   `0.37007874 in`).
 - Parts SHALL be joined with ` + `.  When the breakdown is negative, the
@@ -427,6 +429,16 @@ When `rounded` is true, a separate note SHALL read
 
 - **WHEN** `evaluate("0 m", "ft;in;;")` is called
 - **THEN** the formatted result is `= 0 in` and there is no rounding note
+
+#### Scenario: Symbol units are not spaced
+
+- **WHEN** `evaluate("45.5 degree", "°;′;″")` is called
+- **THEN** the formatted result is `= 45° + 30′`
+
+#### Scenario: Fractional count on a symbol unit
+
+- **WHEN** `evaluate("1.5 arcsec", "′;″")` is called
+- **THEN** the formatted result is `= 1.5″`
 
 ### Requirement: UnitListConversionResult is an EvaluationResult subtype
 

@@ -35,6 +35,18 @@ class FunctionRow extends WorksheetRowKind {
   const FunctionRow();
 }
 
+/// A row whose expression is a unit list, written out (e.g. `"ft;in"`) or as a
+/// unit list alias name (e.g. `"hms"`), with no trailing `;` or `;;`.
+///
+/// The row shows one segment per member.  As the source, the base quantity is
+/// the sum of each segment's number times its member.  As a target, the base
+/// quantity is broken down over the members, as freeform mode does for a
+/// plain unit list.  The row's cell text is its segment texts joined with
+/// `;` (e.g. `"3;3.3700787"`).
+class UnitListRow extends WorksheetRowKind {
+  const UnitListRow();
+}
+
 /// A single row in a worksheet template.
 class WorksheetRow {
   /// Human-readable label displayed in the UI (e.g., `"feet"`).
@@ -44,6 +56,7 @@ class WorksheetRow {
   ///
   /// For [UnitRow]: any valid unit expression (e.g. `"ft"`, `"m/s"`).
   /// For [FunctionRow]: a bare registered function name (e.g. `"tempC"`).
+  /// For [UnitListRow]: a unit list or unit list alias (e.g. `"ft;in"`).
   final String expression;
 
   /// Determines the conversion strategy for this row.

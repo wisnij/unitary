@@ -25,6 +25,44 @@ final _worksheetParserProvider = Provider<ExpressionParser>((ref) {
   return ExpressionParser(repo: ref.read(unitRepositoryProvider));
 });
 
+/// The member texts of each row of the template with the given id: the
+/// members of a [UnitListRow], or `null` for any other row (and for a unit
+/// list row whose expression is not a valid unit list).
+///
+/// Computed once per template; unit list definitions do not change while the
+/// app runs.
+final worksheetRowMembersProvider =
+    Provider.family<List<List<String>?>, String>((ref, templateId) {
+      final parser = ref.read(_worksheetParserProvider);
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == templateId,
+      );
+      return [
+        for (final row in template.rows)
+          row.kind is UnitListRow
+              ? unitListMemberTexts(parser, row.expression)
+              : null,
+      ];
+    });
+
+/// For each row of a template, the spoken names of its unit list members (see
+/// [unitListMemberNames]), or `null` for a row that is not a unit list row.
+///
+/// Computed once per template, like [worksheetRowMembersProvider].
+final worksheetRowMemberNamesProvider =
+    Provider.family<List<List<String>?>, String>((ref, templateId) {
+      final parser = ref.read(_worksheetParserProvider);
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == templateId,
+      );
+      return [
+        for (final row in template.rows)
+          row.kind is UnitListRow
+              ? unitListMemberNames(parser, row.expression)
+              : null,
+      ];
+    });
+
 /// Non-autoDispose provider: worksheet values persist across navigation.
 final worksheetProvider = NotifierProvider<WorksheetNotifier, WorksheetState>(
   WorksheetNotifier.new,
@@ -75,6 +113,9 @@ class WorksheetNotifier extends Notifier<WorksheetState> {
       if (template == null) {
         continue;
       }
+      if (!_fitsRow(parser, template.rows, source)) {
+        continue;
+      }
 
       try {
         final result = computeWorksheet(
@@ -103,6 +144,29 @@ class WorksheetNotifier extends Notifier<WorksheetState> {
     }
 
     return seededValues;
+  }
+
+  /// Whether a saved [source] has the right shape for the row it names.
+  ///
+  /// Saved values are stored by row index, so a value saved before rows were
+  /// added can come back on a different row.  A value whose text has the
+  /// wrong number of `;`-separated parts for that row is not restored: on a
+  /// unit list row it would be invalid input and clear the whole worksheet.
+  static bool _fitsRow(
+    ExpressionParser parser,
+    List<WorksheetRow> rows,
+    WorksheetSourceEntry source,
+  ) {
+    if (source.rowIndex < 0 || source.rowIndex >= rows.length) {
+      return false;
+    }
+    final row = rows[source.rowIndex];
+    final parts = source.text.split(';').length;
+    if (row.kind is! UnitListRow) {
+      return parts == 1;
+    }
+    final members = unitListMemberTexts(parser, row.expression);
+    return members != null && parts == members.length;
   }
 
   /// Switches to a different worksheet template.

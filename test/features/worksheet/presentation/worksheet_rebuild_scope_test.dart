@@ -24,6 +24,24 @@ void main() {
     container.read(worksheetProvider.notifier).selectWorksheet(id);
   }
 
+  // The input field of the row labelled [label]: the text field nearest to
+  // the label vertically.  Row indices are not field indices, because a unit
+  // list row has a field per member.
+  Finder fieldForLabel(WidgetTester tester, String label) {
+    final labelY = tester.getCenter(find.text(label)).dy;
+    final fields = find.byType(TextField);
+    var nearest = 0;
+    var nearestDistance = double.infinity;
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final distance = (tester.getCenter(fields.at(i)).dy - labelY).abs();
+      if (distance < nearestDistance) {
+        nearest = i;
+        nearestDistance = distance;
+      }
+    }
+    return fields.at(nearest);
+  }
+
   testWidgets('a cell edit rebuilds the worksheet screen at most once '
       'and recomputes the other rows', (tester) async {
     await pumpApp(tester, WorksheetScreen(onNavigate: (_) {}));
@@ -31,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Focus the meter field first so focus changes are not part of the count.
-    final meterField = find.byType(TextField).at(6);
+    final meterField = fieldForLabel(tester, 'meter');
     await tester.tap(meterField);
     await tester.pumpAndSettle();
 
@@ -49,7 +67,7 @@ void main() {
 
     // 2 meters = 200 centimeters: the recompute reached the other rows.
     final centimeterField = tester.widget<TextField>(
-      find.byType(TextField).at(2),
+      fieldForLabel(tester, 'centimeter'),
     );
     expect(centimeterField.controller?.text, '200');
   });
@@ -61,7 +79,7 @@ void main() {
     selectTemplate(tester, 'length');
     await tester.pumpAndSettle();
 
-    final meterField = find.byType(TextField).at(6);
+    final meterField = fieldForLabel(tester, 'meter');
     await tester.tap(meterField);
     await tester.pumpAndSettle();
     await tester.enterText(meterField, '2');
@@ -77,7 +95,7 @@ void main() {
     expect(counter.of('WorksheetScreen'), lessThanOrEqualTo(1));
 
     final centimeterField = tester.widget<TextField>(
-      find.byType(TextField).at(2),
+      fieldForLabel(tester, 'centimeter'),
     );
     expect(centimeterField.controller?.text, '2500');
   });

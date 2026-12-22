@@ -1,5 +1,5 @@
 import 'package:flutter/semantics.dart'
-    show CustomSemanticsAction, SemanticsValidationResult;
+    show OrdinalSortKey, SemanticsValidationResult;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +15,8 @@ import '../models/worksheet.dart';
 import '../services/worksheet_engine.dart';
 import '../state/worksheet_provider.dart';
 import '../state/worksheet_state.dart';
+import 'widgets/copy_value_gesture.dart';
+import 'widgets/unit_list_field.dart';
 import 'widgets/worksheet_banner.dart';
 
 /// Worksheet mode screen.
@@ -200,14 +202,22 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                         .clamp(0.0, labelAbsoluteMax);
 
                 final controllers = _controllersFor(template);
+                final rowMembers = ref.watch(
+                  worksheetRowMembersProvider(template.id),
+                );
+                final rowMemberNames = ref.watch(
+                  worksheetRowMemberNamesProvider(template.id),
+                );
 
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(listPadding),
                   child: Table(
+                    // The value comes first and the label after it, so each
+                    // right-aligned number sits next to the label that names it.
                     columnWidths: const {
-                      0: IntrinsicColumnWidth(),
+                      0: FlexColumnWidth(),
                       1: FixedColumnWidth(columnSpacing),
-                      2: FlexColumnWidth(),
+                      2: IntrinsicColumnWidth(),
                     },
                     defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                     children: [
@@ -221,6 +231,8 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                           activeId,
                           i,
                           maxLabelWidth,
+                          rowMembers[i],
+                          rowMemberNames[i],
                         ),
                     ],
                   ),
@@ -242,9 +254,19 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     String activeId,
     int i,
     double maxLabelWidth,
+    List<String>? members,
+    List<String>? memberNames,
   ) {
     final row = template.rows[i];
     final isActive = activeIndex == i;
+    // The label long-press copies the source row's text into this row.  The
+    // texts of a unit list row and a plain row have different shapes, so the
+    // transfer is only offered between plain rows.
+    final canTransfer =
+        activeIndex != null &&
+        activeIndex != i &&
+        row.kind is! UnitListRow &&
+        template.rows[activeIndex].kind is! UnitListRow;
 
     // Every cell is wrapped in TableCell: besides vertical alignment, it
     // gives the cell's semantics node the `cell` role, which RenderTable
@@ -252,15 +274,147 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     // table adds a cell-offset transform on top of the child's own offset,
     // shifting assistive-technology focus rectangles sideways off the
     // rendered fields.
+    //
+    // The label is drawn after the field, but the sort keys make a screen
+    // reader read it first: a plain field has no label of its own, so the
+    // label read just before it is what names it.
     return TableRow(
       key: ValueKey('${template.id}_row_$i'),
       children: [
-        // Label cell — intrinsic width, capped at maxLabelWidth.
+        // Input cell — fills the space the label leaves via FlexColumnWidth.
         TableCell(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Semantics(
+            sortKey: const OrdinalSortKey(1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              // A unit list row shows a segment per member; any other row (and
+              // a unit list row whose expression is not a valid list) shows a
+              // single field.
+              child: members != null
+                  ? UnitListField(
+                      rowLabel: row.label,
+                      members: members,
+                      memberNames: memberNames,
+                      text: values[i].text,
+                      isError: values[i].isError,
+                      isSource: isActive,
+                      onChanged: (text) => _onRowChanged(activeId, i, text),
+                      onCopy: (text) => _copyText(context, text),
+                      onFocused: () => _onRowFocused(activeId, i),
+                    )
+                  : CopyValueGesture(
+                      onCopy: () => _copyText(context, controllers[i].text),
+                      child: Focus(
+                        onFocusChange: (focused) {
+                          if (focused) {
+                            _onRowFocused(activeId, i);
+                          }
+                        },
+                        // This inner Semantics must wrap the TextField directly: its
+                        // validationResult then merges into the text field's own
+                        // semantics node, so assistive technology announces the error
+                        // state as first-class field state.  (On the outer wrapper
+                        // above it would stay on the wrapper's node instead.)
+                        child: Semantics(
+                          validationResult: values[i].isError
+                              ? SemanticsValidationResult.invalid
+                              : SemanticsValidationResult.none,
+                          child: TextField(
+                            controller: controllers[i],
+                            style: values[i].isError
+                                ? TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                  )
+                                : null,
+                            // Numbers are right-aligned; an error message reads
+                            // from its icon on the left.
+                            textAlign: values[i].isError
+                                ? TextAlign.left
+                                : TextAlign.right,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(
+                                  r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$',
+                                ),
+                              ),
+                            ],
+                            decoration: InputDecoration(
+                              border: const OutlineInputBorder(),
+                              // Source-row indicator: the fill tint below is far too
+                              // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
+                              // source row gets a primary border at double width —
+                              // the color clears 3:1 against the surface and the
+                              // width difference is the non-color cue (WCAG 1.4.1).
+                              // The border draws inward, leaving field geometry
+                              // unchanged.
+                              enabledBorder: isActive
+                                  ? OutlineInputBorder(
+                                      borderSide: BorderSide(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        width: 2,
+                                      ),
+                                    )
+                                  : null,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              // Non-color error indicator, matching the freeform error
+                              // display; the semantic label conveys the error state to
+                              // assistive technology alongside the message text.
+                              prefixIcon: values[i].isError
+                                  ? Icon(
+                                      Icons.error_outline,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                      size: 20,
+                                      semanticLabel: 'Error',
+                                    )
+                                  : null,
+                              // The default prefix-icon minimum (48 dp) would make
+                              // erroring fields taller than normal ones.
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 0,
+                              ),
+                              fillColor: isActive
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primaryContainer.withValues(
+                                      alpha: 0.3,
+                                    )
+                                  : null,
+                              filled: isActive,
+                            ),
+                            onChanged: (text) =>
+                                _onRowChanged(activeId, i, text),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        // Spacer cell (FixedColumnWidth(8) provides the gap).
+        const TableCell(child: SizedBox.shrink()),
+        // Label cell — intrinsic width, capped at maxLabelWidth.  The cell
+        // is as tall as its row, and the whole of it takes the transfer long
+        // press, so a short label is still easy to hit.
+        TableCell(
+          verticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
+          child: Semantics(
+            sortKey: const OrdinalSortKey(0),
             child: GestureDetector(
-              onLongPress: (activeIndex != null && activeIndex != i)
+              behavior: HitTestBehavior.opaque,
+              onLongPress: canTransfer
                   ? () {
                       final sourceText = values[activeIndex].text;
                       if (sourceText.isEmpty) {
@@ -270,132 +424,38 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                       _onRowChanged(activeId, i, sourceText);
                     }
                   : null,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minWidth: 130,
-                  maxWidth: maxLabelWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      row.label,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      row.expression,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Spacer cell (FixedColumnWidth(8) provides the gap).
-        const TableCell(child: SizedBox.shrink()),
-        // Input cell — fills remaining space via FlexColumnWidth.
-        TableCell(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Semantics(
-              // Expose the long-press copy gesture as a discoverable action in
-              // the assistive-technology actions menu.
-              customSemanticsActions: {
-                const CustomSemanticsAction(label: 'Copy value'): () =>
-                    _copyCellValue(context, controllers[i]),
-              },
-              child: GestureDetector(
-                onLongPress: () => _copyCellValue(context, controllers[i]),
-                child: Focus(
-                  onFocusChange: (focused) {
-                    if (focused) {
-                      _onRowFocused(activeId, i);
-                    }
-                  },
-                  // This inner Semantics must wrap the TextField directly: its
-                  // validationResult then merges into the text field's own
-                  // semantics node, so assistive technology announces the error
-                  // state as first-class field state.  (On the outer wrapper
-                  // above it would stay on the wrapper's node instead.)
-                  child: Semantics(
-                    validationResult: values[i].isError
-                        ? SemanticsValidationResult.invalid
-                        : SemanticsValidationResult.none,
-                    child: TextField(
-                      controller: controllers[i],
-                      style: values[i].isError
-                          ? TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            )
-                          : null,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^-?[0-9]*\.?[0-9]*(?:[eE][+-]?[0-9]*)?$'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxLabelWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        row.label,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                      ],
-                      decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
-                        // Source-row indicator: the fill tint below is far too
-                        // low-contrast to satisfy WCAG 1.4.11 (≈1.1:1), so the
-                        // source row gets a primary border at double width —
-                        // the color clears 3:1 against the surface and the
-                        // width difference is the non-color cue (WCAG 1.4.1).
-                        // The border draws inward, leaving field geometry
-                        // unchanged.
-                        enabledBorder: isActive
-                            ? OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  width: 2,
-                                ),
-                              )
-                            : null,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
-                        ),
-                        // Non-color error indicator, matching the freeform error
-                        // display; the semantic label conveys the error state to
-                        // assistive technology alongside the message text.
-                        prefixIcon: values[i].isError
-                            ? Icon(
-                                Icons.error_outline,
-                                color: Theme.of(context).colorScheme.error,
-                                size: 20,
-                                semanticLabel: 'Error',
-                              )
-                            : null,
-                        // The default prefix-icon minimum (48 dp) would make
-                        // erroring fields taller than normal ones.
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 0,
-                        ),
-                        fillColor: isActive
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primaryContainer.withValues(
-                                alpha: 0.3,
-                              )
-                            : null,
-                        filled: isActive,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      onChanged: (text) => _onRowChanged(activeId, i, text),
-                    ),
+                      // A screen reader reads only the label, which names
+                      // the unit in words.  Read aloud, the expression's
+                      // abbreviations and symbols come out wrong ("ft" as
+                      // "fort", "″" as "quote").
+                      ExcludeSemantics(
+                        child: Text(
+                          row.expression,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -406,11 +466,10 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     );
   }
 
-  /// Copies the cell's current text to the clipboard with a confirmation
-  /// snackbar; a no-op when the cell is empty.  Shared by the long-press
-  /// gesture and its custom semantics action.
-  void _copyCellValue(BuildContext context, TextEditingController controller) {
-    final text = controller.text;
+  /// Copies [text] to the clipboard with a confirmation snackbar; a no-op
+  /// when [text] is empty.  Shared by the long-press gesture and its custom
+  /// semantics action, for plain and unit list rows.
+  void _copyText(BuildContext context, String text) {
     if (text.isEmpty) {
       return;
     }

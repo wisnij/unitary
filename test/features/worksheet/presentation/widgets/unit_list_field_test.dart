@@ -10,6 +10,7 @@ import 'package:unitary/features/worksheet/presentation/widgets/unit_list_field.
 class _Host extends StatefulWidget {
   const _Host({
     required this.members,
+    this.memberNames,
     required this.initialText,
     required this.width,
     required this.isError,
@@ -18,6 +19,7 @@ class _Host extends StatefulWidget {
   });
 
   final List<String> members;
+  final List<String>? memberNames;
   final String initialText;
   final double width;
   final bool isError;
@@ -44,6 +46,7 @@ class _HostState extends State<_Host> {
             child: UnitListField(
               rowLabel: 'foot-inch',
               members: widget.members,
+              memberNames: widget.memberNames,
               text: text,
               isError: widget.isError,
               isSource: widget.isSource,
@@ -64,6 +67,7 @@ void main() {
   Future<_HostState> pumpField(
     WidgetTester tester, {
     List<String> members = const ['ft', 'in'],
+    List<String>? memberNames,
     String text = '',
     double width = 300,
     bool isError = false,
@@ -73,6 +77,7 @@ void main() {
     await tester.pumpWidget(
       _Host(
         members: members,
+        memberNames: memberNames,
         initialText: text,
         width: width,
         isError: isError,
@@ -557,6 +562,18 @@ void main() {
       await pumpField(tester, text: '3;3');
       expect(find.bySemanticsLabel('foot-inch, ft'), findsOneWidget);
       expect(find.bySemanticsLabel('foot-inch, in'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('segments are labelled with the member names when given', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpField(tester, memberNames: ['foot', 'inch'], text: '3;3');
+      expect(find.bySemanticsLabel('foot-inch, foot'), findsOneWidget);
+      expect(find.bySemanticsLabel('foot-inch, inch'), findsOneWidget);
+      // The units on screen are still the member texts.
+      expect(find.text(' ft'), findsOneWidget);
       handle.dispose();
     });
 

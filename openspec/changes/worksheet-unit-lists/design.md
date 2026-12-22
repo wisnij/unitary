@@ -120,9 +120,11 @@ A unit list row is ordered by the magnitude of its first member.  Among rows of 
 
 ### D13. Accessibility
 
-Each segment's semantics label is the row label and the member unit (for example "foot-inch, in").  Its value is the segment text, as for any text field.  Every segment carries the "Copy value" action, which copies the whole row (D8).
+Each segment's semantics label is the row label and a name for the member (for example "foot-inch, inch").  Its value is the segment text, as for any text field.  Every segment carries the "Copy value" action, which copies the whole row (D8).
 
 The unit after each segment is drawn as the decoration's `suffix` widget, wrapped in `ExcludeSemantics`, rather than as `suffixText`.  Flutter makes suffix text a semantics node of its own, so TalkBack would stop on the unit after every segment and read it again, after the segment's label had already named it.  The decorator gives a suffix widget the same text style it gives suffix text, so the field looks the same.
+
+The member is named by its unit's main name in the unit database, not by its text: a speech engine reads `ft` as "fort" or "featuring", reads `″` as "quote", and skips `′`.  A prefixed unit is named by the prefix's name and the unit's (`kft` → "kilofoot"), and a member that is not a single unit (`1|8 in`) keeps its text.  The main names are not always words (`sec` → `s`, `′` → `arcmin`, `m` → `m`), so this improves most labels without making all of them good.  Naming every member well needs spoken names that the unit database doesn't have; that is left for later.
 
 ## Risks / Trade-offs
 

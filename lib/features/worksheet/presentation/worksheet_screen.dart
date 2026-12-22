@@ -205,6 +205,9 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                 final rowMembers = ref.watch(
                   worksheetRowMembersProvider(template.id),
                 );
+                final rowMemberNames = ref.watch(
+                  worksheetRowMemberNamesProvider(template.id),
+                );
 
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(listPadding),
@@ -229,6 +232,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                           i,
                           maxLabelWidth,
                           rowMembers[i],
+                          rowMemberNames[i],
                         ),
                     ],
                   ),
@@ -251,6 +255,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     int i,
     double maxLabelWidth,
     List<String>? members,
+    List<String>? memberNames,
   ) {
     final row = template.rows[i];
     final isActive = activeIndex == i;
@@ -289,6 +294,7 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                   ? UnitListField(
                       rowLabel: row.label,
                       members: members,
+                      memberNames: memberNames,
                       text: values[i].text,
                       isError: values[i].isError,
                       isSource: isActive,

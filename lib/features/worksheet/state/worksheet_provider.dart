@@ -45,6 +45,24 @@ final worksheetRowMembersProvider =
       ];
     });
 
+/// For each row of a template, the spoken names of its unit list members (see
+/// [unitListMemberNames]), or `null` for a row that is not a unit list row.
+///
+/// Computed once per template, like [worksheetRowMembersProvider].
+final worksheetRowMemberNamesProvider =
+    Provider.family<List<List<String>?>, String>((ref, templateId) {
+      final parser = ref.read(_worksheetParserProvider);
+      final template = predefinedWorksheets.firstWhere(
+        (t) => t.id == templateId,
+      );
+      return [
+        for (final row in template.rows)
+          row.kind is UnitListRow
+              ? unitListMemberNames(parser, row.expression)
+              : null,
+      ];
+    });
+
 /// Non-autoDispose provider: worksheet values persist across navigation.
 final worksheetProvider = NotifierProvider<WorksheetNotifier, WorksheetState>(
   WorksheetNotifier.new,

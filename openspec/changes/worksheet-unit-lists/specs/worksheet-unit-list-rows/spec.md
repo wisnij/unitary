@@ -284,12 +284,22 @@ When a unit list row displays an error value, its segments SHALL be empty, its d
 
 ### Requirement: Segment semantics
 
-Each segment's semantics label SHALL be the row label and the member unit, separated by a comma (for example "foot-inch, in").  Each segment SHALL expose the "Copy value" custom semantics action, which copies the whole row.  The unit text drawn after each segment SHALL NOT be a separate item for assistive technology, since the segment's label already names the unit.
+Each segment's semantics label SHALL be the row label and a name for the member, separated by a comma (for example "foot-inch, inch").  A member that is a single unit, with or without a prefix, SHALL be named by the unit's main name in the unit database (with the prefix's name in front); any other member SHALL be named by its text.  Each segment SHALL expose the "Copy value" custom semantics action, which copies the whole row.  The unit text drawn after each segment SHALL NOT be a separate item for assistive technology, since the segment's label already names the unit.
 
 #### Scenario: Segment label
 
 - **WHEN** assistive technology inspects the `in` segment of the "foot-inch" row
-- **THEN** its label is "foot-inch, in"
+- **THEN** its label is "foot-inch, inch"
+
+#### Scenario: Symbol unit segment label
+
+- **WHEN** assistive technology inspects the `′` segment of the "degree-min-sec" row
+- **THEN** its label is "degree-min-sec, arcmin"
+
+#### Scenario: Member that is not a single unit
+
+- **WHEN** assistive technology inspects the `1|8 in` segment of a `ft;1|8 in` row
+- **THEN** its label ends with "1|8 in"
 
 #### Scenario: Unit text is not a separate item
 

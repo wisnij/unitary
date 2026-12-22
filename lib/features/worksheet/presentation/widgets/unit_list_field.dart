@@ -115,6 +115,7 @@ class UnitListField extends StatefulWidget {
     super.key,
     required this.rowLabel,
     required this.members,
+    this.memberNames,
     required this.text,
     required this.isError,
     required this.isSource,
@@ -128,6 +129,10 @@ class UnitListField extends StatefulWidget {
 
   /// The member texts, in order (e.g. `['ft', 'in']`).  Must not be empty.
   final List<String> members;
+
+  /// A name for each member, for a screen reader to speak in the segment's
+  /// label (`foot` for `ft`).  When `null`, the label uses [members].
+  final List<String>? memberNames;
 
   /// The segment texts joined with `;`, or an error message if [isError].
   final String text;
@@ -479,7 +484,9 @@ class _UnitListFieldState extends State<UnitListField> {
       // This inner Semantics wraps the TextField directly, so its label and
       // validation result merge into the text field's own semantics node.
       child: Semantics(
-        label: '${widget.rowLabel}, ${widget.members[index]}',
+        label:
+            '${widget.rowLabel}, '
+            '${(widget.memberNames ?? widget.members)[index]}',
         validationResult: widget.isError
             ? SemanticsValidationResult.invalid
             : SemanticsValidationResult.none,

@@ -838,6 +838,19 @@ void main() {
       matching: find.byType(TextField),
     );
 
+    testWidgets('unit list segments are labelled with unit main names', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('foot-inch, foot'), findsOneWidget);
+      expect(find.bySemanticsLabel('foot-inch, inch'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('a unit list row shows a segment per member', (tester) async {
       await pumpScreen(tester);
       selectTemplate(tester, 'mass');

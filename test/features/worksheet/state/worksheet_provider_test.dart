@@ -596,6 +596,14 @@ void main() {
     });
   });
 
+  group('worksheetRowMemberNamesProvider', () {
+    test('gives the member names of each unit list row', () {
+      final names = container.read(worksheetRowMemberNamesProvider('length'));
+      expect(names[5], ['foot', 'inch']);
+      expect(names[4], isNull);
+    });
+  });
+
   group('worksheetRowMembersProvider', () {
     test('gives the member texts of each unit list row', () {
       final members = container.read(worksheetRowMembersProvider('length'));

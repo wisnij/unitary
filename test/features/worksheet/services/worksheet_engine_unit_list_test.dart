@@ -208,4 +208,32 @@ void main() {
       expect(unitListMemberTexts(parser, '+'), isNull);
     });
   });
+
+  group('unitListMemberNames', () {
+    test("gives each member unit's main name", () {
+      expect(unitListMemberNames(parser, 'ft;in'), ['foot', 'inch']);
+      expect(unitListMemberNames(parser, '°;′;″'), [
+        'degree',
+        'arcmin',
+        'arcsec',
+      ]);
+    });
+
+    test('names the members of an alias', () {
+      expect(unitListMemberNames(parser, 'hms'), ['hour', 'minute', 's']);
+    });
+
+    test('joins a prefix and its unit', () {
+      expect(unitListMemberNames(parser, 'kft;ft'), ['kilofoot', 'foot']);
+    });
+
+    test('keeps the text of a member that is not a single unit', () {
+      expect(unitListMemberNames(parser, 'ft;1|8 in'), ['foot', '1|8 in']);
+    });
+
+    test('returns null for an expression that is not a list', () {
+      expect(unitListMemberNames(parser, 'ft;in;'), isNull);
+      expect(unitListMemberNames(parser, 'ft'), isNull);
+    });
+  });
 }

@@ -1,6 +1,7 @@
 import '../../../core/domain/errors.dart';
 import '../../../core/domain/models/quantity.dart';
 import '../../../core/domain/models/unit_list.dart';
+import '../../../core/domain/models/unit_repository.dart' show UnitMatch;
 import '../../../core/domain/parser/ast.dart';
 import '../../../core/domain/parser/expression_parser.dart';
 import '../../../core/domain/services/unit_list_breakdown.dart';
@@ -85,6 +86,29 @@ List<String>? unitListMemberTexts(ExpressionParser parser, String expression) {
   } on UnitaryException {
     return null;
   }
+}
+
+/// Returns a name for each member of a [UnitListRow]'s [expression], for a
+/// screen reader to speak, or `null` if the expression is not a unit list
+/// without a terminator.
+///
+/// A member that is a single unit, possibly with a prefix, is named by the
+/// unit's main name in the unit database (`ft` → `foot`, `kft` →
+/// `kilofoot`), since a speech engine reads abbreviations and symbols badly.
+/// Any other member (`1|8 in`) keeps its text.
+List<String>? unitListMemberNames(ExpressionParser parser, String expression) {
+  final texts = unitListMemberTexts(parser, expression);
+  if (texts == null) {
+    return null;
+  }
+  return [
+    for (final text in texts)
+      switch (parser.repo.findUnitWithPrefix(text)) {
+        UnitMatch(:final unit?, :final prefix) =>
+          '${prefix?.id ?? ''}${unit.id}',
+        _ => text,
+      },
+  ];
 }
 
 /// The result of [computeWorksheet]: one nullable [WorksheetCellResult] per row.

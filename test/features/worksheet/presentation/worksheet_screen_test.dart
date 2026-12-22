@@ -775,6 +775,34 @@ void main() {
       expect(containerOf(tester).read(worksheetProvider).activeRowIndex, 3);
     });
 
+    testWidgets('is a no-op when no row is active', (tester) async {
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      final notifier = containerOf(tester).read(worksheetProvider.notifier);
+      notifier.onRowChanged('length', 4, '1');
+      // Switching worksheets clears the active row but keeps the values, so
+      // the rows have text that a transfer would change.
+      notifier.selectWorksheet('mass');
+      notifier.selectWorksheet('length');
+      await tester.pumpAndSettle();
+      expect(
+        containerOf(tester).read(worksheetProvider).activeRowIndex,
+        isNull,
+      );
+      final before = lengthTexts(tester);
+      expect(before[3], isNotEmpty);
+
+      await tester.longPress(find.text('inch'));
+      await tester.pump();
+
+      expect(lengthTexts(tester), before);
+      expect(
+        containerOf(tester).read(worksheetProvider).activeRowIndex,
+        isNull,
+      );
+    });
+
     testWidgets('responds anywhere in the row\'s label cell', (tester) async {
       await pumpScreen(tester);
       selectTemplate(tester, 'length');

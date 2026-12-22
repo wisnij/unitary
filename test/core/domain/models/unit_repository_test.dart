@@ -650,6 +650,17 @@ void main() {
       expect(entry.definitionExpression, isNull);
       expect(entry.functionLabel, isNull);
     });
+
+    test('constructed for a unit list alias', () {
+      const entry = ConformableEntry(
+        name: 'ftin',
+        definitionExpression: 'ft;in;1|8 in',
+      );
+      expect(entry.name, 'ftin');
+      expect(entry.definitionExpression, 'ft;in;1|8 in');
+      expect(entry.functionLabel, isNull);
+      expect(entry.aliasFor, isNull);
+    });
   });
 
   group('UnitRepository.findConformable', () {

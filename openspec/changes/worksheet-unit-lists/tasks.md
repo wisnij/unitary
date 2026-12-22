@@ -60,6 +60,6 @@
 
 ## 8. Documentation and screenshots
 
-- [ ] 8.1 Regenerate the README and store screenshots with `tool/take_screenshots.sh`
+- [x] 8.1 Regenerate the README and store screenshots with `tool/take_screenshots.sh`
 - [x] 8.2 Update the README's worksheet section to mention unit list rows
 - [x] 8.3 Update `doc/architecture.md` (row kinds and the engine) and add an entry to `doc/design_progress.md`

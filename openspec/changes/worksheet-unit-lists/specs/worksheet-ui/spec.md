@@ -4,8 +4,10 @@
 Each row SHALL display a numeric input field, followed on its right by a label
 and an expression as two stacked, left-aligned text elements, so that each
 right-aligned value sits next to the label that names it.  A screen reader
-SHALL read a row's label and expression before its input field, since a plain
-field has no label of its own.  A unit list row's input is the segmented
+SHALL read a row's label before its input field, since a plain field has no
+label of its own.  A screen reader SHALL NOT read the expression, whose
+abbreviations and symbols a speech engine reads badly; the label already
+names the unit in words.  A unit list row's input is the segmented
 field defined in the `worksheet-unit-list-rows` capability; the rest of this
 requirement describes a plain row's field.
 
@@ -43,6 +45,10 @@ styling (border, background, padding) SHALL remain unchanged.
 #### Scenario: Screen reader reads the label first
 - **WHEN** a screen reader moves through a worksheet's rows
 - **THEN** it reaches each row's label before that row's input field
+
+#### Scenario: Screen reader skips the expression
+- **WHEN** a screen reader reads the label of the Length worksheet's foot row
+- **THEN** it reads "foot", and not the expression "ft"
 
 #### Scenario: Numeric value is right-aligned
 - **WHEN** a row displays a valid numeric value

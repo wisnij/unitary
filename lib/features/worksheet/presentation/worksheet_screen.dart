@@ -440,13 +440,20 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
-                      Text(
-                        row.expression,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w500,
+                      // A screen reader reads only the label, which names
+                      // the unit in words.  Read aloud, the expression's
+                      // abbreviations and symbols come out wrong ("ft" as
+                      // "fort", "″" as "quote").
+                      ExcludeSemantics(
+                        child: Text(
+                          row.expression,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

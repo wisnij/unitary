@@ -112,6 +112,8 @@ The label column moves to the right of the input column: the table's columns are
 
 A plain field has no semantic label of its own: a screen reader names it by the label it read just before.  `RenderTable` gives each row's cells to the row's semantics node, which orders them by position, so the label would now be read after its field.  Each cell therefore carries an `OrdinalSortKey`, 0 for the label and 1 for the input, which restores the label-first reading order.  The keys only order the cells within one row, so they need no row index.
 
+The expression under each label is wrapped in `ExcludeSemantics`, so a screen reader reads only the label.  Read aloud, the expression came out wrong: on a device, TalkBack read the foot-inch row's label cell as "foot-inch, fort in" and the degree-min-sec row's as "degree-min-sec, degree", dropping `′` and `″`.  The label already names the unit in words, so leaving the expression out loses nothing for a screen reader user.
+
 The label cell takes the transfer long press over its whole area, the full column width and row height, rather than only over the painted text.  Its `GestureDetector` is opaque, and the cell uses `TableCellVerticalAlignment.intrinsicHeight`: the label's own height counts toward the row's height, and the cell is then stretched to the full row with the text centered in it.  `fill` would also stretch the cell, but a filled cell does not count toward the row's height, so at large text sizes a label taller than its field would overflow.
 
 ### D12. Sorting unit list rows

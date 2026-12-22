@@ -673,6 +673,28 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a screen reader reads the label without its expression', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester);
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+
+      // The expression still shows on screen.
+      expect(find.text('ft;in'), findsOneWidget);
+      final labels = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(labels, contains('foot-inch'));
+      expect(labels, contains('foot'));
+      expect(labels.where((l) => l.contains('ft;in')), isEmpty);
+      expect(labels.where((l) => l.contains('mm')), isEmpty);
+
+      handle.dispose();
+    });
+
     testWidgets('labels are left-aligned within their column', (
       tester,
     ) async {

@@ -540,6 +540,52 @@ void main() {
       expect(texts[inch], '63');
     });
 
+    Future<ProviderContainer> restoreLength(int rowIndex, String text) async {
+      final seeded = await TestRepositories.create();
+      await seeded.worksheet.save(
+        WorksheetPersistState(
+          activeWorksheetId: 'length',
+          sources: {
+            'length': WorksheetSourceEntry(rowIndex: rowIndex, text: text),
+          },
+        ),
+      );
+      final c = ProviderContainer(overrides: seeded.overrides);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test(
+      'a saved value with one part on a unit list row is not restored',
+      () async {
+        // A value saved on the yard row before the foot-inch row was added
+        // comes back at the foot-inch row's index.
+        final c = await restoreLength(footInch, '100');
+        expect(lengthTexts(c).every((t) => t.isEmpty), isTrue);
+      },
+    );
+
+    test(
+      'a saved value with too many parts on a unit list row is not restored',
+      () async {
+        final c = await restoreLength(footInch, '1;2;3');
+        expect(lengthTexts(c).every((t) => t.isEmpty), isTrue);
+      },
+    );
+
+    test('a saved unit list value on a plain row is not restored', () async {
+      final c = await restoreLength(meter, '5;3');
+      expect(lengthTexts(c).every((t) => t.isEmpty), isTrue);
+    });
+
+    test(
+      'a saved value on a row that no longer exists is not restored',
+      () async {
+        final c = await restoreLength(99, '1');
+        expect(lengthTexts(c).every((t) => t.isEmpty), isTrue);
+      },
+    );
+
     test('a unit list source is saved as its joined segment texts', () {
       container
           .read(worksheetProvider.notifier)

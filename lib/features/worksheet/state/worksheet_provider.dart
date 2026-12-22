@@ -95,6 +95,9 @@ class WorksheetNotifier extends Notifier<WorksheetState> {
       if (template == null) {
         continue;
       }
+      if (!_fitsRow(parser, template.rows, source)) {
+        continue;
+      }
 
       try {
         final result = computeWorksheet(
@@ -123,6 +126,29 @@ class WorksheetNotifier extends Notifier<WorksheetState> {
     }
 
     return seededValues;
+  }
+
+  /// Whether a saved [source] has the right shape for the row it names.
+  ///
+  /// Saved values are stored by row index, so a value saved before rows were
+  /// added can come back on a different row.  A value whose text has the
+  /// wrong number of `;`-separated parts for that row is not restored: on a
+  /// unit list row it would be invalid input and clear the whole worksheet.
+  static bool _fitsRow(
+    ExpressionParser parser,
+    List<WorksheetRow> rows,
+    WorksheetSourceEntry source,
+  ) {
+    if (source.rowIndex < 0 || source.rowIndex >= rows.length) {
+      return false;
+    }
+    final row = rows[source.rowIndex];
+    final parts = source.text.split(';').length;
+    if (row.kind is! UnitListRow) {
+      return parts == 1;
+    }
+    final members = unitListMemberTexts(parser, row.expression);
+    return members != null && parts == members.length;
   }
 
   /// Switches to a different worksheet template.

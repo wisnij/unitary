@@ -127,7 +127,7 @@ Each segment's semantics label is the row label and the member unit (for example
 - [Dividers move as the user types, because widths follow the contents.] → Right alignment keeps the number being read anchored, and only the boundary between segments moves.  Checked on a device and accepted.
 - [Sideways scrolling inside a vertically scrolling list can catch the wrong gesture.] → Flutter resolves a mostly-horizontal drag to the inner scroll view and a mostly-vertical drag to the outer one.  None of the four built-in rows should overflow on common phones, so this mainly matters in Phase 12; it is checked on a device anyway.
 - [A narrow segment can still hide part of a very large count.] → The segment is sized to its contents, so it widens rather than clips; only the whole row scrolls.
-- [The joined-text representation leaks into persistence.] → Saved data is internal to the app, and D1's mismatched-count rule keeps an old saved value from crashing anything.
+- [The joined-text representation leaks into persistence.] → Saved data is internal to the app, and a saved value whose part count does not fit its row is not restored (see the Migration Plan).
 - [Right alignment changes every worksheet's look.] → The README and store screenshots are regenerated as part of the change.
 - [The spacing rule changes existing freeform output for symbol members.] → Only lists whose members are symbol-only units are affected, and the new output reads as people write these values.
 
@@ -136,7 +136,7 @@ Each segment's semantics label is the row label and the member unit (for example
 The saved data format does not change, but the saved source is identified by its row **index**.  The new rows are inserted in the middle of Mass, Time, Angle, and Length, so every row after an insertion moves down by one.  A saved source at or after an insertion point would then be restored into the row above its old row:
 
 - Length: a saved `1` in the meter row (old index 6) comes back as `1` in the yard row, and every other row shows the conversion of 1 yd.
-- A saved source whose new index is the unit list row itself has one segment text for a list with more members.  D1's rule treats it as invalid: the row shows the text in its first segment and the other rows are blank.
+- A saved source whose new index is the unit list row itself has one segment text for a list with more members.  D1's rule would treat it as invalid input, which clears every other row and leaves the number in the first segment: the worksheet would look broken.  So a saved value is restored only when its number of `;`-separated parts fits the row it names (one for a plain row, one per member for a unit list row).  A value that does not fit is skipped, and that worksheet opens blank, as if nothing had been saved.
 
 This happens once, on the first launch after the update, and only for those four worksheets.  The values involved are the last numbers typed, not user data of lasting value, so the shift is accepted and no remapping is done.
 

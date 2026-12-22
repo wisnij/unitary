@@ -442,8 +442,8 @@ only allowed in the freeform "Convert to" field.
   other count is written before the member, as in `0 × 1|8 in` or
   `3 (1|8 in + 1 mm)`.
 - **UI**: unit list aliases appear in the browser (grouped by their first
-  member's dimension) and in completion suggestions, and the freeform key
-  panel has a `;` key.
+  member's dimension), in completion suggestions, and in the freeform page's
+  conformable-units modal, and the freeform key panel has a `;` key.
 
 
 State Management

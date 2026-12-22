@@ -643,8 +643,8 @@ class _HistoryPane extends StatelessWidget {
   }
 }
 
-/// Modal bottom sheet listing units and functions conformable with the
-/// evaluated "Convert from" expression.
+/// Modal bottom sheet listing units, functions, and unit list aliases
+/// conformable with the evaluated "Convert from" expression.
 class _ConformableUnitsModal extends StatelessWidget {
   final List<ConformableEntry> entries;
   final void Function(String name) onSelect;

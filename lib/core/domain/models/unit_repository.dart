@@ -11,25 +11,29 @@ import 'quantity.dart';
 import 'unit.dart';
 import 'unit_list.dart';
 
-/// Describes a unit or function whose dimension is conformable with a query.
+/// Describes a unit, function, or unit list alias whose dimension is
+/// conformable with a query.
 ///
-/// Returned by [UnitRepository.findConformable].  Exactly one of
-/// [definitionExpression], [functionLabel], and [aliasFor] may be non-null;
-/// all are null for primitive units.
+/// Returned by [UnitRepository.findConformable].  At most one of
+/// [definitionExpression] and [functionLabel] is non-null; both are null for
+/// primitive units.  An entry for a unit or function alias also has [aliasFor]
+/// set, and carries the other fields of the unit or function it names.
 class ConformableEntry {
-  /// Primary registration name of the unit or function.
+  /// Registered name of the unit, function, or unit list alias.
   final String name;
 
-  /// Definition expression of a [DerivedUnit] (e.g. `'4.184 J'`), or null
-  /// for primitive units, functions, and aliases.
+  /// Definition expression of a [DerivedUnit] (e.g. `'4.184 J'`) or definition
+  /// text of a [UnitListAlias] (e.g. `'ft;in;1|8 in'`), or null for primitive
+  /// units and functions.
   final String? definitionExpression;
 
   /// Bracketed type label for function entries (`'[function]'` or
-  /// `'[piecewise linear function]'`), or null for unit and alias entries.
+  /// `'[piecewise linear function]'`), or null for unit and unit list alias
+  /// entries.
   final String? functionLabel;
 
   /// Primary ID of the unit or function this name is an alias for, or null
-  /// if this entry is not an alias.
+  /// if this entry is not an alias.  Always null for a [UnitListAlias].
   final String? aliasFor;
 
   const ConformableEntry({
@@ -593,21 +597,13 @@ class UnitRepository {
 
     // Unit list aliases, grouped by the dimension of their first member.
     for (final alias in _unitLists.values) {
-      Dimension? dimension;
-      try {
-        dimension = ExpressionParser(
-          repo: this,
-        ).evaluate(alias.members.first).dimension;
-      } catch (_) {
-        dimension = null;
-      }
       results.add(
         BrowseEntry(
           name: alias.id,
           primaryId: alias.id,
           kind: BrowseEntryKind.unitList,
           summaryLine: alias.definition,
-          dimension: dimension,
+          dimension: _unitListDimension(alias),
         ),
       );
     }
@@ -615,8 +611,20 @@ class UnitRepository {
     return results;
   }
 
-  /// Returns all registered units and functions whose dimension is conformable
-  /// with [target], sorted case-insensitively by name.
+  /// Returns the dimension of [alias]'s first member, which stands for the
+  /// whole list, or null if that member cannot be evaluated.
+  Dimension? _unitListDimension(UnitListAlias alias) {
+    try {
+      return ExpressionParser(
+        repo: this,
+      ).evaluate(alias.members.first).dimension;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Returns all registered units, functions, and unit list aliases whose
+  /// dimension is conformable with [target], sorted case-insensitively by name.
   ///
   /// Each registered primary unit (excluding [PrefixUnit]) is resolved to its
   /// base-unit [Quantity]; the result is cached for subsequent calls.  Units
@@ -625,6 +633,10 @@ class UnitRepository {
   /// Functions are included when their [UnitaryFunction.range] has a
   /// [QuantitySpec.quantity] whose dimension equals [target].  Functions with
   /// no range constraint are excluded.
+  ///
+  /// Unit list aliases are included when the dimension of their first member
+  /// equals [target].  Aliases whose first member cannot be evaluated are
+  /// silently excluded.
   List<ConformableEntry> findConformable(Dimension target) {
     final results = <ConformableEntry>[];
 
@@ -678,6 +690,18 @@ class UnitRepository {
           ),
         );
       }
+    }
+
+    for (final alias in _unitLists.values) {
+      if (_unitListDimension(alias) != target) {
+        continue;
+      }
+      results.add(
+        ConformableEntry(
+          name: alias.id,
+          definitionExpression: alias.definition,
+        ),
+      );
     }
 
     results.sort(

@@ -836,6 +836,40 @@ void main() {
       );
       expect(outputField.controller?.text, 'bit');
     });
+
+    testWidgets('unit list alias is listed and converts when tapped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildApp());
+      await openModal(tester, 'm');
+
+      final item = find.widgetWithText(ListTile, 'ftin');
+      await tester.scrollUntilVisible(
+        item,
+        400,
+        scrollable: find.descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(Scrollable),
+        ),
+        maxScrolls: 200,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: item, matching: find.text('ft;in;1|8 in')),
+        findsOneWidget,
+      );
+
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
+      final outputField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Convert to (optional)'),
+      );
+      expect(outputField.controller?.text, 'ftin');
+      // Exact text: the history pane also shows the result, after its input.
+      expect(find.text('= 3 ft + 3 in + 2.9606299 × 1|8 in'), findsOneWidget);
+    });
   });
 
   group('FreeformScreen — history button', () {

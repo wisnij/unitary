@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add support for unit lists and unit list aliases
 - Support unit lists in worksheets
 
+### Fixed
+
+- Include unit list aliases in conformable units
+
 
 [0.9.13] - 2026-11-15
 ---------------------

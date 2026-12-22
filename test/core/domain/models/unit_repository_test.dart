@@ -650,6 +650,17 @@ void main() {
       expect(entry.definitionExpression, isNull);
       expect(entry.functionLabel, isNull);
     });
+
+    test('constructed for a unit list alias', () {
+      const entry = ConformableEntry(
+        name: 'ftin',
+        definitionExpression: 'ft;in;1|8 in',
+      );
+      expect(entry.name, 'ftin');
+      expect(entry.definitionExpression, 'ft;in;1|8 in');
+      expect(entry.functionLabel, isNull);
+      expect(entry.aliasFor, isNull);
+    });
   });
 
   group('UnitRepository.findConformable', () {
@@ -842,6 +853,70 @@ void main() {
       expect(aliasEntry.aliasFor, 'myFunc');
       expect(aliasEntry.functionLabel, '[function]');
       expect(aliasEntry.definitionExpression, isNull);
+    });
+
+    test('unit list alias entry carries its definition', () {
+      repo.registerUnitList(
+        UnitListAlias.fromDefinition('mylist', 'ft;1|8 ft'),
+      );
+      final entry = repo
+          .findConformable(lengthDim)
+          .singleWhere((e) => e.name == 'mylist');
+      expect(entry.definitionExpression, 'ft;1|8 ft');
+      expect(entry.functionLabel, isNull);
+      expect(entry.aliasFor, isNull);
+    });
+
+    test('unit list alias with non-matching dimension is excluded', () {
+      repo.registerUnitList(UnitListAlias.fromDefinition('mylist', 'ft;m'));
+      final names = repo.findConformable(massDim).map((e) => e.name).toSet();
+      expect(names, isNot(contains('mylist')));
+    });
+
+    test('unit list alias that cannot be evaluated is excluded', () {
+      repo.registerUnitList(
+        UnitListAlias.fromDefinition('badlist', 'undefined_unit_xyz;ft'),
+      );
+      final names = repo.findConformable(lengthDim).map((e) => e.name).toSet();
+      expect(names, contains('ft'));
+      expect(names, isNot(contains('badlist')));
+    });
+
+    test('unit list aliases are sorted among other entries', () {
+      repo.registerUnitList(UnitListAlias.fromDefinition('ftlist', 'ft;m'));
+      final names = repo.findConformable(lengthDim).map((e) => e.name).toList();
+      expect(names, ['ft', 'ftlist', 'm', 'meter', 'metre']);
+    });
+
+    group('predefined unit list aliases', () {
+      late UnitRepository predefined;
+
+      setUpAll(() {
+        predefined = UnitRepository.withPredefinedUnits();
+      });
+
+      Set<String> unitListsFor(Dimension target) {
+        final names = predefined.findConformable(target).map((e) => e.name);
+        return names.where((n) => predefined.findUnitList(n) != null).toSet();
+      }
+
+      test('length', () {
+        expect(unitListsFor(Dimension({'m': 1})), {
+          'ftin',
+          'ftin1',
+          'ftin2',
+          'ftin4',
+          'ftin8',
+          'ftin16',
+          'ftin32',
+          'ftin64',
+          'inchfine',
+        });
+      });
+
+      test('time', () {
+        expect(unitListsFor(Dimension({'s': 1})), {'hms', 'time'});
+      });
     });
   });
 

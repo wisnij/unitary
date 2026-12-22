@@ -1,7 +1,7 @@
 name: unitary
 description: "Unit converter and dimensional analysis calculator"
 publish_to: 'none'
-version: 0.9.13+9013
+version: 0.10.0+10000
 
 environment:
   sdk: ^3.10.8

@@ -122,6 +122,8 @@ A unit list row is ordered by the magnitude of its first member.  Among rows of 
 
 Each segment's semantics label is the row label and the member unit (for example "foot-inch, in").  Its value is the segment text, as for any text field.  Every segment carries the "Copy value" action, which copies the whole row (D8).
 
+The unit after each segment is drawn as the decoration's `suffix` widget, wrapped in `ExcludeSemantics`, rather than as `suffixText`.  Flutter makes suffix text a semantics node of its own, so TalkBack would stop on the unit after every segment and read it again, after the segment's label had already named it.  The decorator gives a suffix widget the same text style it gives suffix text, so the field looks the same.
+
 ## Risks / Trade-offs
 
 - [Dividers move as the user types, because widths follow the contents.] → Right alignment keeps the number being read anchored, and only the boundary between segments moves.  Checked on a device and accepted.

@@ -844,11 +844,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(UnitListField), findsOneWidget);
-      final suffixes = [
-        for (final field in tester.widgetList<TextField>(listSegments()))
-          field.decoration!.suffixText,
-      ];
-      expect(suffixes, [' lb', ' oz']);
+      expect(listSegments(), findsNWidgets(2));
+      for (final unit in [' lb', ' oz']) {
+        expect(
+          find.descendant(
+            of: find.byType(UnitListField),
+            matching: find.text(unit),
+          ),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('a unit list row is as tall as a plain row', (tester) async {

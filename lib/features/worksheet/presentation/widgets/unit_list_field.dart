@@ -507,7 +507,13 @@ class _UnitListFieldState extends State<UnitListField> {
               horizontal: UnitListField._horizontalPadding,
               vertical: 10,
             ),
-            suffixText: suffix,
+            // The segment's semantics label already names the unit, so the
+            // screen reader skips the unit text instead of reading it as an
+            // item of its own.  The decorator gives the widget the same
+            // style it would give suffix text.
+            suffix: suffix == null
+                ? null
+                : ExcludeSemantics(child: Text(suffix)),
             // The segments have no label, so this only keeps the unit
             // visible while the segment is empty and unfocused.
             floatingLabelBehavior: FloatingLabelBehavior.always,

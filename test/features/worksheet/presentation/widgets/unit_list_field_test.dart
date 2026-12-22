@@ -89,6 +89,13 @@ void main() {
   TextField segment(WidgetTester tester, int index) =>
       tester.widget<TextField>(segments().at(index));
 
+  /// The unit text shown after segment [index], which the screen reader
+  /// skips.
+  String? unitOf(WidgetTester tester, int index) {
+    final suffix = segment(tester, index).decoration!.suffix;
+    return suffix is ExcludeSemantics ? (suffix.child as Text?)?.data : null;
+  }
+
   double segmentWidth(WidgetTester tester, int index) =>
       tester.getSize(segments().at(index)).width;
 
@@ -150,15 +157,15 @@ void main() {
 
     testWidgets('word units are spaced', (tester) async {
       await pumpField(tester, text: '3;3');
-      expect(segment(tester, 0).decoration!.suffixText, ' ft');
-      expect(segment(tester, 1).decoration!.suffixText, ' in');
+      expect(unitOf(tester, 0), ' ft');
+      expect(unitOf(tester, 1), ' in');
     });
 
     testWidgets('symbol units are not spaced', (tester) async {
       await pumpField(tester, members: ['°', '′', '″'], text: '45;30;0');
-      expect(segment(tester, 0).decoration!.suffixText, '°');
-      expect(segment(tester, 1).decoration!.suffixText, '′');
-      expect(segment(tester, 2).decoration!.suffixText, '″');
+      expect(unitOf(tester, 0), '°');
+      expect(unitOf(tester, 1), '′');
+      expect(unitOf(tester, 2), '″');
     });
 
     testWidgets('units show while the segments are empty', (tester) async {
@@ -184,7 +191,7 @@ void main() {
 
     testWidgets('fraction members are marked as multipliers', (tester) async {
       await pumpField(tester, members: ['in', '1|8 in'], text: '1;2');
-      expect(segment(tester, 1).decoration!.suffixText, ' × 1|8 in');
+      expect(unitOf(tester, 1), ' × 1|8 in');
     });
 
     testWidgets('numbers are right-aligned', (tester) async {
@@ -550,6 +557,27 @@ void main() {
       await pumpField(tester, text: '3;3');
       expect(find.bySemanticsLabel('foot-inch, ft'), findsOneWidget);
       expect(find.bySemanticsLabel('foot-inch, in'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the units are not separate screen reader items', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpField(tester, text: '3;3');
+      // The units still show on screen.
+      expect(find.text(' ft'), findsOneWidget);
+      expect(find.text(' in'), findsOneWidget);
+      // Each segment's label already names its unit, so the unit text is
+      // not an item of its own.
+      final labels = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(
+        labels.where((l) => l.trim() == 'ft' || l.trim() == 'in'),
+        isEmpty,
+      );
       handle.dispose();
     });
   });

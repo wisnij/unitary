@@ -284,12 +284,17 @@ When a unit list row displays an error value, its segments SHALL be empty, its d
 
 ### Requirement: Segment semantics
 
-Each segment's semantics label SHALL be the row label and the member unit, separated by a comma (for example "foot-inch, in").  Each segment SHALL expose the "Copy value" custom semantics action, which copies the whole row.
+Each segment's semantics label SHALL be the row label and the member unit, separated by a comma (for example "foot-inch, in").  Each segment SHALL expose the "Copy value" custom semantics action, which copies the whole row.  The unit text drawn after each segment SHALL NOT be a separate item for assistive technology, since the segment's label already names the unit.
 
 #### Scenario: Segment label
 
 - **WHEN** assistive technology inspects the `in` segment of the "foot-inch" row
 - **THEN** its label is "foot-inch, in"
+
+#### Scenario: Unit text is not a separate item
+
+- **WHEN** a screen reader moves through the "foot-inch" row
+- **THEN** it stops on each segment, and not on the `ft` or `in` text drawn after them
 
 #### Scenario: Copy action on every segment
 

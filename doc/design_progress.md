@@ -726,7 +726,7 @@ Questions that arose during design but haven't been resolved:
   - Freeform's "Browse conformable units" modal now lists unit list aliases as well as units and functions: with `m` as the input it offers `ftin`, its variants, and `inchfine`.  Each shows its definition as the secondary text, and tapping one converts to that unit list
   - `UnitRepository.findConformable()` matches an alias by the dimension of its first member, using the same helper as the browser's grouping, and puts the definition in `ConformableEntry.definitionExpression`, so the modal widget did not change
   - Aliases use the same exact dimension match as units and functions, so `dms` (dimension `radian`) is not listed for a plain number, although that conversion works
-- *Setting for automatic exchange rate updates (December 23, 2026)*: see `openspec/changes/currency-update-toggle/`
+- *Setting for automatic exchange rate updates (December 23, 2026)*: see `openspec/changes/archive/2026-12-23-currency-update-toggle/`
   - 2688 tests passing, `flutter analyze` clean
   - Settings has a new "Auto-refresh on startup" switch under "Currency rates", on by default.  When it is off, the app does not fetch exchange rates at launch, even if none are stored.  Manual refresh does not depend on it
   - The setting is `UserSettings.autoUpdateRates`, stored under a key of the same name; a missing key means on, so existing installs need no migration.  The check is inside `CurrencyStatusNotifier.maybeRefresh()`, the only automatic request in the app, so no caller can skip it

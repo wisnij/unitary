@@ -91,6 +91,25 @@ The "Freeform behavior" section SHALL let the user select exactly one of two eva
 - **WHEN** the user selects "On submit"
 - **THEN** the current evaluation mode setting is on submit
 
+### Requirement: Automatic rate update setting
+
+The "Currency rates" section SHALL contain a switch, titled "Auto-refresh on startup", that turns the automatic exchange rate update on or off.  Its description SHALL be "If rates are more than a day old".  The default SHALL be on.  Changing the switch SHALL NOT itself start a rate fetch.
+
+#### Scenario: Default state
+
+- **WHEN** the Settings screen is displayed and the user has never changed the automatic update setting
+- **THEN** the "Auto-refresh on startup" switch is on
+
+#### Scenario: User turns automatic updates off
+
+- **WHEN** the switch is on and the user taps it
+- **THEN** the current automatic update setting is off and the switch shows off
+
+#### Scenario: User turns automatic updates on again
+
+- **WHEN** the switch is off, the stored rates are more than 24 hours old, and the user taps the switch
+- **THEN** the current automatic update setting is on and no fetch is started
+
 ### Requirement: Setting changes take effect immediately
 
 A change to any setting SHALL update the current settings state at once, without a separate save or apply action, so that every part of the app that reads the setting sees the new value.
@@ -106,7 +125,7 @@ Each change to a setting SHALL be saved to local storage on the device, and the 
 
 #### Scenario: Round trip preserves all settings
 
-- **WHEN** settings with non-default precision, notation, theme, and evaluation mode are saved and then loaded
+- **WHEN** settings with non-default precision, notation, theme, evaluation mode, and automatic rate update are saved and then loaded
 - **THEN** the loaded settings equal the saved settings
 
 #### Scenario: Changed setting survives a restart
@@ -121,7 +140,7 @@ When a stored setting is missing, the app SHALL use the default for that setting
 #### Scenario: No stored settings
 
 - **WHEN** settings are loaded and nothing has been stored
-- **THEN** the loaded settings are precision 8, automatic notation, system theme, and real-time evaluation
+- **THEN** the loaded settings are precision 8, automatic notation, system theme, real-time evaluation, and automatic rate updates on
 
 #### Scenario: Partially stored settings
 

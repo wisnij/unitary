@@ -11,6 +11,9 @@ import 'package:unitary/core/domain/models/unit_repository_provider.dart';
 import 'package:unitary/features/currency/data/currency_rate_repository.dart';
 import 'package:unitary/features/currency/domain/currency_service.dart';
 import 'package:unitary/features/currency/state/currency_provider.dart';
+import 'package:unitary/features/settings/data/settings_repository.dart';
+import 'package:unitary/features/settings/models/user_settings.dart';
+import 'package:unitary/features/settings/state/settings_provider.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -23,17 +26,21 @@ Map<String, dynamic> _row(String quote, double rate, String date) => {
   'date': date,
 };
 
-/// Creates a [ProviderContainer] with [unitRepositoryProvider] and
-/// [currencyRateRepositoryProvider] wired to fresh instances, and
-/// [currencyServiceProvider] wired to [client].  Registers teardown.
+/// Creates a [ProviderContainer] with [unitRepositoryProvider],
+/// [currencyRateRepositoryProvider], and [settingsRepositoryProvider] wired to
+/// fresh instances, and [currencyServiceProvider] wired to [client].
+/// [autoUpdateRates] is stored as the user's setting.  Registers teardown.
 Future<ProviderContainer> _makeContainer(
   http.Client client, {
   CurrencyRates? storedRates,
+  bool autoUpdateRates = true,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final unitRepo = UnitRepository.withPredefinedUnits();
   final rateRepo = CurrencyRateRepository(prefs);
+  final settingsRepo = SettingsRepository(prefs);
+  await settingsRepo.save(UserSettings(autoUpdateRates: autoUpdateRates));
 
   if (storedRates != null) {
     await rateRepo.save(storedRates);
@@ -43,6 +50,7 @@ Future<ProviderContainer> _makeContainer(
     overrides: [
       unitRepositoryProvider.overrideWithValue(unitRepo),
       currencyRateRepositoryProvider.overrideWithValue(rateRepo),
+      settingsRepositoryProvider.overrideWithValue(settingsRepo),
       currencyServiceProvider.overrideWith(
         (ref) => CurrencyService(
           repo: ref.watch(unitRepositoryProvider),
@@ -148,6 +156,65 @@ void main() {
       expect(
         container.read(currencyStatusProvider).lastUpdatedAt,
         isNotNull,
+      );
+    });
+  });
+
+  group('CurrencyStatusNotifier with automatic updates off', () {
+    test('maybeRefresh does not fetch when stored rates are stale', () async {
+      var fetchCount = 0;
+      final client = MockClient((_) async {
+        fetchCount++;
+        return http.Response('[]', 200);
+      });
+      final updatedAt = DateTime.now().toUtc().subtract(
+        const Duration(days: 30),
+      );
+      final container = await _makeContainer(
+        client,
+        storedRates: CurrencyRates(updatedAt: updatedAt, rates: {}),
+        autoUpdateRates: false,
+      );
+
+      container.read(currencyStatusProvider.notifier).maybeRefresh();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(fetchCount, 0);
+      expect(container.read(currencyStatusProvider).lastUpdatedAt, updatedAt);
+    });
+
+    test('maybeRefresh does not fetch when no rates are stored', () async {
+      var fetchCount = 0;
+      final client = MockClient((_) async {
+        fetchCount++;
+        return http.Response('[]', 200);
+      });
+      final container = await _makeContainer(client, autoUpdateRates: false);
+
+      container.read(currencyStatusProvider.notifier).maybeRefresh();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(fetchCount, 0);
+      expect(container.read(currencyStatusProvider).lastUpdatedAt, isNull);
+    });
+
+    test('refresh still fetches, stores, and applies rates', () async {
+      final container = await _makeContainer(
+        _eurClient(),
+        autoUpdateRates: false,
+      );
+      final versionBefore = container.read(unitRepositoryVersionProvider);
+
+      final error = await container
+          .read(currencyStatusProvider.notifier)
+          .refresh();
+
+      expect(error, isNull);
+      final stored = container.read(currencyRateRepositoryProvider).load();
+      expect(stored?.rates['euro']?.rate, 0.86);
+      expect(
+        container.read(unitRepositoryVersionProvider),
+        greaterThan(versionBefore),
       );
     });
   });

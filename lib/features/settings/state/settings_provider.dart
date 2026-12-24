@@ -43,4 +43,9 @@ class SettingsNotifier extends Notifier<UserSettings> {
     state = state.copyWith(evaluationMode: evaluationMode);
     ref.read(settingsRepositoryProvider).save(state);
   }
+
+  void updateAutoUpdateRates(bool autoUpdateRates) {
+    state = state.copyWith(autoUpdateRates: autoUpdateRates);
+    ref.read(settingsRepositoryProvider).save(state);
+  }
 }

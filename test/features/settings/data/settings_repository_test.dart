@@ -30,6 +30,7 @@ void main() {
         notation: Notation.scientific,
         themeMode: ThemePreference.dark,
         evaluationMode: EvaluationMode.onSubmit,
+        autoUpdateRates: false,
       );
       await repository.save(settings);
       final loaded = repository.load();
@@ -101,6 +102,14 @@ void main() {
       expect(settings.notation, Notation.automatic);
       expect(settings.themeMode, ThemePreference.system);
       expect(settings.evaluationMode, EvaluationMode.realtime);
+      expect(settings.autoUpdateRates, isTrue);
+    });
+
+    test('load with only autoUpdateRates stored keeps it', () async {
+      SharedPreferences.setMockInitialValues({'autoUpdateRates': false});
+      repository = await createRepository();
+      final settings = repository.load();
+      expect(settings, equals(UserSettings(autoUpdateRates: false)));
     });
 
     test('load with all notation values', () async {

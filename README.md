@@ -96,8 +96,9 @@ per-unit detail pages showing definitions, aliases, and resolved values.
 Live exchange rates (including precious metals XAU/XAG/XPT) are fetched
 automatically from the [Frankfurter](https://frankfurter.dev) API when the
 stored rates are more than a day old, and can be refreshed manually from
-Settings or the Currency worksheet.  Rates are stored on the device, so
-currency conversion keeps working offline.
+Settings or the Currency worksheet.  The automatic update can be turned off in
+Settings.  Rates are stored on the device, so currency conversion keeps working
+offline.
 
 ![Currency worksheet converting 100 Australian dollars, with the rate-freshness banner](doc/screenshots/currency.png)
 

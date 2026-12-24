@@ -1,7 +1,7 @@
 Privacy Policy
 ==============
 
-**Effective date:** September 25, 2026
+**Effective date:** December 23, 2026
 
 Unitary does not collect, store, or transmit any personal information about
 you.  There are no accounts, no analytics, no advertising, no trackers, no
@@ -20,7 +20,8 @@ What Unitary stores
 Unitary saves the following on your device only, so the app can pick up where
 you left off:
 
-- your settings (precision, notation, theme, evaluation mode)
+- your settings (precision, notation, theme, evaluation mode, and whether
+  exchange rates update automatically)
 - your worksheet entries and which worksheet was last open
 - your history of successful conversions in freeform mode
 - the most recently fetched currency exchange rates
@@ -37,9 +38,13 @@ Unitary works entirely offline.  It makes exactly one kind of network request:
 fetching currency exchange rates from the [Frankfurter
 API](https://frankfurter.dev) at `api.frankfurter.dev`.
 
-This request happens automatically when the stored rates are more than a day
-old, and when you refresh rates manually from Settings or the Currency
-worksheet.  It is unauthenticated and carries no identifier of any kind: no
+By default, Unitary makes this request automatically when it starts, if it has
+no stored rates or they are more than a day old.  This includes the first time
+a new installation starts.  You can turn this off with "Auto-refresh on startup"
+in Settings.  Unitary then makes the request only when you refresh rates
+yourself, from Settings or the Currency worksheet.
+
+The request is unauthenticated and carries no identifier of any kind: no
 account, no device ID, no advertising ID, and none of your conversions,
 expressions, or settings.  It asks only for the current rate table.
 

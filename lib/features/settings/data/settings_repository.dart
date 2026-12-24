@@ -12,6 +12,7 @@ class SettingsRepository {
   static const _keyNotation = 'notation';
   static const _keyThemeMode = 'themeMode';
   static const _keyEvaluationMode = 'evaluationMode';
+  static const _keyAutoUpdateRates = 'autoUpdateRates';
 
   /// Loads settings from storage, using defaults for missing keys.
   UserSettings load() {
@@ -29,6 +30,8 @@ class SettingsRepository {
         EvaluationMode.values,
         defaults.evaluationMode,
       ),
+      autoUpdateRates:
+          _prefs.getBool(_keyAutoUpdateRates) ?? defaults.autoUpdateRates,
     );
   }
 
@@ -41,6 +44,7 @@ class SettingsRepository {
       _keyThemeMode,
       _themeModeToString(settings.themeMode),
     );
+    await _prefs.setBool(_keyAutoUpdateRates, settings.autoUpdateRates);
   }
 
   T _loadEnum<T extends Enum>(String key, List<T> values, T defaultValue) {

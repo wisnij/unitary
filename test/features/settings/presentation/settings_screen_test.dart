@@ -1,7 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:unitary/core/domain/models/unit_repository_provider.dart';
+import 'package:unitary/features/currency/data/currency_rate_repository.dart';
+import 'package:unitary/features/currency/domain/currency_service.dart';
+import 'package:unitary/features/currency/presentation/currency_refresh_button.dart';
+import 'package:unitary/features/currency/state/currency_provider.dart';
 import 'package:unitary/features/settings/models/user_settings.dart';
 import 'package:unitary/features/settings/presentation/settings_screen.dart';
 import 'package:unitary/features/settings/state/settings_provider.dart';
@@ -166,6 +173,106 @@ void main() {
         container.read(settingsProvider).evaluationMode,
         EvaluationMode.onSubmit,
       );
+    });
+  });
+
+  group('SettingsScreen — automatic rate updates', () {
+    final switchTile = find.widgetWithText(
+      SwitchListTile,
+      'Auto-refresh on startup',
+    );
+
+    /// Pumps the screen with a rate service that counts its requests, and
+    /// scrolls the switch into view.
+    Future<int Function()> pumpWithFetchCounter(WidgetTester tester) async {
+      var fetchCount = 0;
+      final client = MockClient((_) async {
+        fetchCount++;
+        return http.Response('[]', 200);
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...repos.overrides,
+            currencyServiceProvider.overrideWith(
+              (ref) => CurrencyService(
+                repo: ref.watch(unitRepositoryProvider),
+                rateRepo: ref.watch(currencyRateRepositoryProvider),
+                client: client,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: SettingsScreen()),
+        ),
+      );
+      await tester.scrollUntilVisible(switchTile, 200);
+      await tester.pumpAndSettle();
+      return () => fetchCount;
+    }
+
+    bool switchValue(WidgetTester tester) =>
+        tester.widget<SwitchListTile>(switchTile).value;
+
+    testWidgets('switch is on by default and says when updates happen', (
+      tester,
+    ) async {
+      await pumpWithFetchCounter(tester);
+      expect(switchValue(tester), isTrue);
+      expect(
+        find.text('If rates are more than a day old'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping the switch turns the setting off and saves it', (
+      tester,
+    ) async {
+      await pumpWithFetchCounter(tester);
+      await tester.tap(switchTile);
+      await tester.pumpAndSettle();
+
+      expect(switchValue(tester), isFalse);
+      expect(repos.settings.load().autoUpdateRates, isFalse);
+    });
+
+    testWidgets('turning the setting on does not fetch stale rates', (
+      tester,
+    ) async {
+      repos = await TestRepositories.create(
+        initialPrefs: {'autoUpdateRates': false},
+      );
+      await repos.currencyRate.save(
+        CurrencyRates(
+          updatedAt: DateTime.now().toUtc().subtract(const Duration(days: 30)),
+          rates: {},
+        ),
+      );
+      final fetchCount = await pumpWithFetchCounter(tester);
+      expect(switchValue(tester), isFalse);
+
+      await tester.tap(switchTile);
+      await tester.pumpAndSettle();
+
+      expect(switchValue(tester), isTrue);
+      expect(repos.settings.load().autoUpdateRates, isTrue);
+      expect(fetchCount(), 0);
+    });
+
+    testWidgets('refresh button stays enabled with the setting off', (
+      tester,
+    ) async {
+      repos = await TestRepositories.create(
+        initialPrefs: {'autoUpdateRates': false},
+      );
+      await pumpWithFetchCounter(tester);
+
+      final button = tester.widget<IconButton>(
+        find.descendant(
+          of: find.byType(CurrencyRefreshButton),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(button.onPressed, isNotNull);
     });
   });
 }

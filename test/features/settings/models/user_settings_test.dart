@@ -38,6 +38,7 @@ void main() {
       expect(settings.notation, Notation.automatic);
       expect(settings.themeMode, ThemePreference.system);
       expect(settings.evaluationMode, EvaluationMode.realtime);
+      expect(settings.autoUpdateRates, isTrue);
     });
 
     test('constructor accepts valid precision values', () {
@@ -101,12 +102,14 @@ void main() {
           notation: Notation.scientific,
           themeMode: ThemePreference.dark,
           evaluationMode: EvaluationMode.onSubmit,
+          autoUpdateRates: false,
         );
         final copy = original.copyWith();
         expect(copy.precision, original.precision);
         expect(copy.notation, original.notation);
         expect(copy.themeMode, original.themeMode);
         expect(copy.evaluationMode, original.evaluationMode);
+        expect(copy.autoUpdateRates, original.autoUpdateRates);
         expect(copy, equals(original));
       });
 
@@ -150,6 +153,14 @@ void main() {
         expect(copy.evaluationMode, EvaluationMode.onSubmit);
       });
 
+      test('changes autoUpdateRates', () {
+        final original = UserSettings.defaults();
+        final off = original.copyWith(autoUpdateRates: false);
+        expect(off.autoUpdateRates, isFalse);
+        expect(off.precision, original.precision);
+        expect(off.copyWith(autoUpdateRates: true).autoUpdateRates, isTrue);
+      });
+
       test('validates precision', () {
         final original = UserSettings.defaults();
         expect(
@@ -190,6 +201,13 @@ void main() {
         final b = UserSettings(evaluationMode: EvaluationMode.onSubmit);
         expect(a, isNot(equals(b)));
       });
+
+      test('different autoUpdateRates makes unequal', () {
+        final a = UserSettings(autoUpdateRates: true);
+        final b = UserSettings(autoUpdateRates: false);
+        expect(a, isNot(equals(b)));
+        expect(a.hashCode, isNot(equals(b.hashCode)));
+      });
     });
 
     test('toString includes all fields', () {
@@ -199,6 +217,7 @@ void main() {
       expect(str, contains('notation'));
       expect(str, contains('themeMode'));
       expect(str, contains('evaluationMode'));
+      expect(str, contains('autoUpdateRates'));
     });
   });
 }

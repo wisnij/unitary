@@ -7,8 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-[Unreleased]
-------------
+[0.10.1] - 2026-12-24
+---------------------
 
 ### Added
 
@@ -633,7 +633,7 @@ Phase 1: Core Domain.
 - Numeric literals with decimal point support
 - 373 passing tests
 
-[Unreleased]: https://github.com/wisnij/unitary/compare/v0.10.0...HEAD
+[0.10.1]: https://github.com/wisnij/unitary/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/wisnij/unitary/compare/v0.9.13...v0.10.0
 [0.9.13]: https://github.com/wisnij/unitary/compare/v0.9.12...v0.9.13
 [0.9.12]: https://github.com/wisnij/unitary/compare/v0.9.11...v0.9.12

@@ -38,8 +38,9 @@ immediate fetch regardless of the 24-hour staleness threshold and of the
 automatic rate update setting.  This control
 SHALL be a single reusable widget, offered both in the Settings "Currency rates"
 section and in the currency worksheet AppBar.  The control SHALL be disabled for
-60 seconds after any refresh attempt (manual or automatic) and SHALL show the
-remaining cooldown duration while locked out.  A spinner SHALL be displayed
+60 seconds after any manual refresh attempt and SHALL show the remaining
+cooldown duration while locked out.  An automatic fetch SHALL NOT start the
+cooldown.  A spinner SHALL be displayed
 while a fetch is in progress.  Because all instances share the same
 `currencyStatusProvider` state, the cooldown and in-progress state SHALL be
 consistent across every place the control appears.
@@ -49,11 +50,11 @@ consistent across every place the control appears.
 - **THEN** a fetch is initiated immediately and a spinner is shown
 
 #### Scenario: Button disabled during cooldown
-- **WHEN** a fetch has been initiated within the last 60 seconds
+- **WHEN** the user has started a manual refresh within the last 60 seconds
 - **THEN** the refresh control is disabled and displays the remaining cooldown time
 
 #### Scenario: Button re-enabled after cooldown
-- **WHEN** 60 seconds have elapsed since the last fetch attempt
+- **WHEN** 60 seconds have elapsed since the last manual refresh attempt
 - **THEN** the refresh control becomes active again
 
 #### Scenario: Cooldown shared across locations

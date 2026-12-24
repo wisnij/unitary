@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/models/unit_repository_provider.dart';
+import '../../settings/models/user_settings.dart';
+import '../../settings/state/settings_provider.dart';
 import '../data/currency_rate_repository.dart';
 import '../domain/currency_service.dart';
 
@@ -93,11 +95,12 @@ final currencyStatusProvider =
 /// Two refresh paths, deliberately different:
 ///
 /// - [maybeRefresh] — silent, fired once at launch.  Fetches only when the
-///   stored rates are older than 24 hours, reports no progress, and swallows
-///   errors, so a failed launch-time fetch is invisible to the user.
-/// - [refresh] — user-initiated.  Always fetches, surfaces progress through
-///   [CurrencyStatus.isFetching], returns an error string on failure, and
-///   enforces a 60-second cooldown between attempts.
+///   stored rates are older than 24 hours and [UserSettings.autoUpdateRates]
+///   is on, reports no progress, and swallows errors, so a failed launch-time
+///   fetch is invisible to the user.
+/// - [refresh] — user-initiated.  Always fetches, whatever the setting,
+///   surfaces progress through [CurrencyStatus.isFetching], returns an error
+///   string on failure, and enforces a 60-second cooldown between attempts.
 ///
 /// Whenever a fetch actually changes the stored rates, both paths increment
 /// [unitRepositoryVersionProvider] so that dependent views — the unit browser
@@ -115,7 +118,14 @@ class CurrencyStatusNotifier extends Notifier<CurrencyStatus> {
   /// fetch.  Unlike [refresh], this does not set [CurrencyStatus.isFetching]
   /// and does not enforce a cooldown — it is meant for silent auto-refresh on
   /// app launch.
+  ///
+  /// Does nothing when [UserSettings.autoUpdateRates] is off.  The check is
+  /// here rather than in the caller because the privacy policy promises that
+  /// the app makes no automatic request with the setting off.
   void maybeRefresh() {
+    if (!ref.read(settingsProvider).autoUpdateRates) {
+      return;
+    }
     final stored = ref.read(currencyRateRepositoryProvider).load();
     final isStale =
         stored == null ||

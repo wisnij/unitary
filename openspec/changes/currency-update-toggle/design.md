@@ -39,7 +39,7 @@ Changing the switch only saves the setting.  It never starts a fetch, even if th
 
 ### The switch is built in `SettingsScreen`
 
-A `SwitchListTile` goes directly below the existing "Exchange rates" row, with the title "Update automatically" and the subtitle "When the app starts, if rates are over a day old".  The subtitle states when the update really happens, since the app does not update on a daily schedule.
+A `SwitchListTile` goes directly below the existing "Exchange rates" row, with the title "Auto-refresh on startup" and the subtitle "If rates are more than a day old".  Together they state when the update really happens, since the app does not update on a daily schedule.  "Refresh" matches the refresh button in the row above.
 
 It is built in `SettingsScreen` with the other settings controls rather than in `CurrencySettingsSection`, which shows currency status and does not depend on user settings.
 

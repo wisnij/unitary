@@ -396,9 +396,11 @@ lib/core/domain/data/predefined_units.dart  (generated Dart)
   stored rates are re-applied synchronously before the first frame, so
   currency conversions are live from launch even offline.
 - **Refresh policy**: a 24-hour staleness check runs fire-and-forget after
-  the first frame; Settings and the Currency worksheet share a manual
-  refresh button with a 60-second cooldown.  Refresh failures surface in a
-  dialog and never disturb stored rates.
+  the first frame, unless the user has turned off automatic updates
+  (`UserSettings.autoUpdateRates`, on by default).  Settings and the Currency
+  worksheet share a manual refresh button, which works either way, with a
+  60-second cooldown.  Refresh failures surface in a dialog and never disturb
+  stored rates.
 
 ### 7. UI Shell
 

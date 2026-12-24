@@ -82,6 +82,19 @@ void main() {
       );
     });
 
+    test('updateAutoUpdateRates changes state and persists', () async {
+      final notifier = container.read(settingsProvider.notifier);
+      notifier.updateAutoUpdateRates(false);
+      expect(container.read(settingsProvider).autoUpdateRates, isFalse);
+
+      // Allow async save to complete.
+      await Future<void>.delayed(Duration.zero);
+      expect(repos.settings.load().autoUpdateRates, isFalse);
+
+      notifier.updateAutoUpdateRates(true);
+      expect(container.read(settingsProvider).autoUpdateRates, isTrue);
+    });
+
     test('updates persist to repository', () async {
       final notifier = container.read(settingsProvider.notifier);
       notifier.updatePrecision(3);

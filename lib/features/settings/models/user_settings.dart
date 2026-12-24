@@ -31,11 +31,16 @@ class UserSettings {
   final ThemePreference themeMode;
   final EvaluationMode evaluationMode;
 
+  /// Whether the app fetches currency rates on its own at launch when the
+  /// stored rates are out of date.  Manual refresh does not depend on this.
+  final bool autoUpdateRates;
+
   UserSettings({
     this.precision = 8,
     this.notation = Notation.automatic,
     this.themeMode = ThemePreference.system,
     this.evaluationMode = EvaluationMode.realtime,
+    this.autoUpdateRates = true,
   }) {
     if (precision < 2 || precision > 10) {
       throw ArgumentError.value(
@@ -54,12 +59,14 @@ class UserSettings {
     Notation? notation,
     ThemePreference? themeMode,
     EvaluationMode? evaluationMode,
+    bool? autoUpdateRates,
   }) {
     return UserSettings(
       precision: precision ?? this.precision,
       notation: notation ?? this.notation,
       themeMode: themeMode ?? this.themeMode,
       evaluationMode: evaluationMode ?? this.evaluationMode,
+      autoUpdateRates: autoUpdateRates ?? this.autoUpdateRates,
     );
   }
 
@@ -70,14 +77,21 @@ class UserSettings {
           precision == other.precision &&
           notation == other.notation &&
           themeMode == other.themeMode &&
-          evaluationMode == other.evaluationMode;
+          evaluationMode == other.evaluationMode &&
+          autoUpdateRates == other.autoUpdateRates;
 
   @override
-  int get hashCode =>
-      Object.hash(precision, notation, themeMode, evaluationMode);
+  int get hashCode => Object.hash(
+    precision,
+    notation,
+    themeMode,
+    evaluationMode,
+    autoUpdateRates,
+  );
 
   @override
   String toString() =>
       'UserSettings(precision: $precision, notation: $notation, '
-      'themeMode: $themeMode, evaluationMode: $evaluationMode)';
+      'themeMode: $themeMode, evaluationMode: $evaluationMode, '
+      'autoUpdateRates: $autoUpdateRates)';
 }

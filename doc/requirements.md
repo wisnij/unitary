@@ -97,7 +97,8 @@ All conversions work completely offline:
 
 **Rate Management:**
 
-- Auto-update at app launch if last update >24 hours ago
+- Auto-update at app launch if last update >24 hours ago; on by default, with a
+  setting to turn it off
 - Manual refresh trigger available
 - Ship with latest rates as of each release
 - Display last update timestamp prominently

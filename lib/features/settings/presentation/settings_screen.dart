@@ -6,7 +6,8 @@ import '../../currency/presentation/currency_settings_section.dart';
 import '../models/user_settings.dart';
 import '../state/settings_provider.dart';
 
-/// Settings screen with precision, notation, dark mode, and evaluation mode.
+/// Settings screen with precision, notation, dark mode, evaluation mode, and
+/// currency rate updates.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -102,6 +103,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const _SectionHeader(title: 'Currency rates'),
               const CurrencySettingsSection(),
+              SwitchListTile(
+                title: const Text('Auto-refresh on startup'),
+                subtitle: const Text(
+                  'If rates are more than a day old',
+                ),
+                value: settings.autoUpdateRates,
+                onChanged: notifier.updateAutoUpdateRates,
+              ),
             ],
           ),
         ),

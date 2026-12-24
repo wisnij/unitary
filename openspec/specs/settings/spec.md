@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Specifies the Settings screen and the user settings it controls: decimal precision, number notation, theme, and freeform evaluation mode, with their defaults and their persistence across sessions.  How the user reaches the screen is specified in `adaptive-navigation`.  The Currency rates section is specified in `currency-rates`, and the width of the screen content in `content-max-width`.  The effect of each setting on formatting, theming, and evaluation is specified with the feature that uses it.
+Specifies the Settings screen and the user settings it controls: decimal precision, number notation, theme, freeform evaluation mode, and automatic exchange rate updates, with their defaults and their persistence across sessions.  How the user reaches the screen is specified in `adaptive-navigation`.  The rest of the Currency rates section is specified in `currency-rates`, and the width of the screen content in `content-max-width`.  The effect of each setting on formatting, theming, and evaluation is specified with the feature that uses it.
 
 ## Requirements
 

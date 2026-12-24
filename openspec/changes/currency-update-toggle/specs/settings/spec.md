@@ -2,12 +2,12 @@
 
 ### Requirement: Automatic rate update setting
 
-The "Currency rates" section SHALL contain a switch, titled "Update automatically", that turns the automatic exchange rate update on or off.  Its description SHALL say that the update happens when the app starts, if the rates are over a day old.  The default SHALL be on.  Changing the switch SHALL NOT itself start a rate fetch.
+The "Currency rates" section SHALL contain a switch, titled "Auto-refresh on startup", that turns the automatic exchange rate update on or off.  Its description SHALL be "If rates are more than a day old".  The default SHALL be on.  Changing the switch SHALL NOT itself start a rate fetch.
 
 #### Scenario: Default state
 
 - **WHEN** the Settings screen is displayed and the user has never changed the automatic update setting
-- **THEN** the "Update automatically" switch is on
+- **THEN** the "Auto-refresh on startup" switch is on
 
 #### Scenario: User turns automatic updates off
 

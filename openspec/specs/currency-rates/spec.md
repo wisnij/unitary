@@ -4,8 +4,9 @@
 
 Specifies how Unitary fetches, stores, applies, and displays live currency
 exchange rates.  Rates are sourced from the Frankfurter v2 API and kept fresh
-via a 24-hour background staleness check; a manual refresh button with a
-60-second cooldown is available in Settings.
+via a 24-hour background staleness check, which the user can turn off in
+Settings; a manual refresh button with a 60-second cooldown is available there
+whether or not the check is on.
 
 ## Requirements
 

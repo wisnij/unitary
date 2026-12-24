@@ -9,10 +9,9 @@ this request necessarily exposes the requester's IP address to the API
 operator even though no user identifier is sent.  It SHALL state when the app
 makes this request automatically, that the automatic request is on by default,
 and that the user can turn it off in Settings and still refresh rates
-manually.  It SHALL note that the
-web build is served by a third-party host that logs requests as any host
-does, distinguishing the hosted app from the installed app.  It SHALL provide
-a contact address.
+manually.  It SHALL note that the web build is served by a third-party host
+that logs requests as any host does, distinguishing the hosted app from the
+installed app.  It SHALL provide a contact address.
 
 #### Scenario: Local-only storage is stated
 - **WHEN** the policy is read

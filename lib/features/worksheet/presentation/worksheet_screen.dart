@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/readable_width.dart';
 import '../../../shared/top_level_page.dart';
 import '../../../shared/two_pane_layout.dart';
+import '../../../shared/utils/copy_to_clipboard.dart';
 import '../../../shared/widgets/app_drawer.dart';
 import '../../../shared/window_size_class.dart';
 import '../../currency/presentation/currency_refresh_button.dart';
@@ -466,20 +467,14 @@ class _WorksheetScreenState extends ConsumerState<WorksheetScreen> {
     );
   }
 
-  /// Copies [text] to the clipboard with a confirmation snackbar; a no-op
-  /// when [text] is empty.  Shared by the long-press gesture and its custom
-  /// semantics action, for plain and unit list rows.
+  /// Copies [text] with [copyToClipboard]; a no-op when [text] is empty.
+  /// Shared by the long-press gesture and its custom semantics action, for
+  /// plain and unit list rows.
   void _copyText(BuildContext context, String text) {
     if (text.isEmpty) {
       return;
     }
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Copied $text'),
-        duration: const Duration(seconds: 1),
-      ),
-    );
+    copyToClipboard(context, text);
   }
 }
 

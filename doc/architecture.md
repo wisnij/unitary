@@ -412,6 +412,15 @@ Pages are kept alive in an `IndexedStack` and use a shared `TwoPaneLayout`
 for their split views (freeform history pane, worksheet template list,
 browser detail pane).
 
+Every copy action goes through `copyToClipboard()`
+(`shared/utils/copy_to_clipboard.dart`), which confirms the copy with a
+snackbar.  Android 13 (API level 33) and later show their own popup when an
+app copies text, so there the snackbar is left out.  `main()` reads the API
+level once, before the first frame, through the app's only platform channel
+(`dev.wisnij.unitary/platform`, implemented in `MainActivity.kt`), and
+overrides `systemConfirmsCopyProvider` with the result.  If the level is
+unknown, the snackbar is shown.
+
 ### 8. Unit Lists
 
 A unit list is a conversion target written as unit expressions separated by

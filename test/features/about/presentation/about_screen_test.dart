@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -6,6 +7,7 @@ import 'package:unitary/features/about/presentation/about_screen.dart';
 import 'package:unitary/features/about/presentation/license_screen.dart';
 import 'package:unitary/features/about/presentation/privacy_screen.dart';
 import 'package:unitary/features/about/state/build_metadata_provider.dart';
+import 'package:unitary/shared/utils/copy_to_clipboard.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
@@ -54,7 +56,11 @@ void main() {
     UrlLauncherPlatform.instance = fakeUrlLauncher;
   });
 
-  Future<void> pumpAbout(WidgetTester tester, {String? buildMetadata}) {
+  Future<void> pumpAbout(
+    WidgetTester tester, {
+    String? buildMetadata,
+    bool systemConfirmsCopies = false,
+  }) {
     return pumpApp(
       tester,
       const AboutScreen(),
@@ -62,6 +68,7 @@ void main() {
       overrides: [
         if (buildMetadata != null)
           buildMetadataProvider.overrideWithValue(buildMetadata),
+        systemConfirmsCopyProvider.overrideWithValue(systemConfirmsCopies),
       ],
     );
   }
@@ -118,6 +125,35 @@ void main() {
       await tester.pump();
 
       expect(find.textContaining('Copied:'), findsOneWidget);
+    });
+
+    testWidgets('a copy shows no snackbar when the system confirms it', (
+      tester,
+    ) async {
+      final copied = <String?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String?);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpAbout(tester, systemConfirmsCopies: true);
+      await tester.pump();
+
+      await tester.longPress(find.widgetWithText(ListTile, 'Version'));
+      await tester.pump();
+
+      expect(copied, ['1.2.3']);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('long-pressing Build tile shows copy confirmation', (

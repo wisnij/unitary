@@ -17,4 +17,4 @@
 
 - [x] 4.1 Add a dated entry to `doc/design_progress.md`
 - [x] 4.2 Run `flutter test --reporter failures-only` and `flutter analyze`
-- [ ] 4.3 On a phone, check that a long press copies the result, and that TalkBack offers "Copy result"
+- [x] 4.3 On a phone, check that a long press copies the result, and that TalkBack offers "Copy result"

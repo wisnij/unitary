@@ -19,7 +19,7 @@
 
 - [x] 4.1 Add an integration test that calls the real channel and checks that it returns an API level of at least 24, the app's minimum
 - [x] 4.2 Run the integration tests on an emulator
-- [ ] 4.3 On a device with Android 13 or later, check that copying from each of the three screens shows only the system popup, and that TalkBack announces it
+- [x] 4.3 On a device with Android 13 or later, check that copying from each of the three screens shows only the system popup, and that TalkBack announces it
 - [x] 4.4 On an emulator with Android 12L or lower, check that copying still shows the snackbar
 
 ## 5. Documentation and final checks

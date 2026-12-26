@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [Unreleased]
 ------------
 
+### Added
+
+- Copy freeform results with a long press
+
 ### Fixed
 
 - No redundant copy snackbar on Android 13+

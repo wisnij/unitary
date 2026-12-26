@@ -739,3 +739,8 @@ Questions that arose during design but haven't been resolved:
   - The worksheet, unit detail, and About screens now share one `copyToClipboard()` helper, so the snackbar is the same everywhere: `Copied: <text>`, for 2 seconds
   - In a browser on Android 13 or later, both messages can still appear, because a browser does not reliably report the Android version
   - Checked on emulators: Android 13 shows only the system popup on all three screens, and Android 12 shows only the snackbar.  The system popup sends a "Text copied" announcement to screen readers
+- *Copy the freeform result (December 26, 2026)*: see `openspec/changes/archive/2026-12-26-copy-results/`
+  - 2741 tests passing (36 new), `flutter analyze` clean
+  - Long-pressing the freeform result box copies the primary result, which is the line in the larger font, without a leading `=`.  A function conversion copies only its value: `tempC(20)` copies `20`.  Nothing is copied when the box shows the idle hint, an error, or a function with no available definition
+  - `primaryResultText()` in `result_display.dart` decides what is copied.  It is an exhaustive `switch` over `EvaluationResult`, so a new kind of result does not compile until someone decides what it copies
+  - Screen readers get the same copy as a "Copy result" action on the result's live region.  The spoken result does not change

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1716,6 +1717,52 @@ void main() {
         expect(outputField.controller?.text, 'ml');
       },
     );
+  });
+
+  group('FreeformScreen — copying the result', () {
+    testWidgets('a long press on the result copies it', (tester) async {
+      final copied = <String?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String?);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.pumpWidget(buildApp());
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Convert from'),
+        'tempF(68)',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Convert to (optional)'),
+        'tempC',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('tempC(20)'), findsOneWidget);
+      // Keep the cursor in a field, to check that a long press leaves it there.
+      await tester.showKeyboard(find.widgetWithText(TextField, 'tempF(68)'));
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus;
+
+      await tester.longPress(find.byType(ResultDisplay));
+      await tester.pump();
+
+      expect(copied, ['20']);
+      expect(find.text('tempC(20)'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'tempF(68)'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'tempC'), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+    });
   });
 }
 

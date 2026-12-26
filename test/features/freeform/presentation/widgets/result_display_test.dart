@@ -1,4 +1,6 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -574,6 +576,245 @@ void main() {
         findsOneWidget,
       );
 
+      handle.dispose();
+    });
+  });
+
+  // One result of each variant that can be copied, with the expected text.
+  final copyableResults = <(EvaluationResult, String)>[
+    (
+      EvaluationSuccess(
+        result: Quantity(8, Dimension({'kg': 1, 'm': 1, 's': -2})),
+        formattedResult: '8 kg m / s^2',
+      ),
+      '8 kg m / s^2',
+    ),
+    (
+      const ConversionSuccess(
+        convertedValue: 3.2808399,
+        formattedResult: '= 3.2808399 ft',
+        formattedReciprocal: '= (1 / 0.3048) ft',
+        outputUnit: 'ft',
+      ),
+      '3.2808399 ft',
+    ),
+    (
+      const ReciprocalConversionSuccess(
+        reciprocalInputLabel: '1 / mph',
+        formattedResult: '= 2.2369363 s/m',
+        formattedReciprocal: '= (1 / 0.44704) s/m',
+        outputUnit: 's/m',
+      ),
+      '2.2369363 s/m',
+    ),
+    (
+      const UnitDefinitionResult(
+        aliasLine: '= mile',
+        definitionLine: '= 5280 ft',
+        formattedResult: '= 1609.344 m',
+      ),
+      '1609.344 m',
+    ),
+    (
+      const FunctionConversionResult(
+        functionName: 'tempC',
+        formattedValue: '20',
+      ),
+      '20',
+    ),
+    (
+      const FunctionDefinitionResult(
+        label: 'tempF(x) =',
+        expression: '(x + 459.67) degF',
+      ),
+      '(x + 459.67) degF',
+    ),
+    (
+      const UnitListConversionResult(
+        formattedResult: '= 3 ft + 3 in + 2|8in',
+        roundingNote: 'rounded down to nearest 1|8in',
+      ),
+      '3 ft + 3 in + 2|8in',
+    ),
+    (
+      const UnitListDefinitionResult(label: 'hms =', definition: 'hr;min;sec'),
+      'hr;min;sec',
+    ),
+  ];
+
+  // Results that show nothing to copy.
+  const uncopyableResults = <EvaluationResult>[
+    EvaluationIdle(),
+    EvaluationIdle(example: FreeformExample(inputExpression: '60 mph')),
+    EvaluationError(message: 'Cannot add m and kg'),
+    FunctionDefinitionResult(label: 'f(x) =', expression: null),
+  ];
+
+  group('primaryResultText', () {
+    for (final (result, expected) in copyableResults) {
+      test('${result.runtimeType} gives "$expected"', () {
+        expect(primaryResultText(result), expected);
+      });
+    }
+
+    for (final (index, result) in uncopyableResults.indexed) {
+      test('${result.runtimeType} (case $index) gives null', () {
+        expect(primaryResultText(result), isNull);
+      });
+    }
+
+    test('removes only a leading equals sign', () {
+      expect(
+        primaryResultText(
+          const UnitListConversionResult(formattedResult: '= a = b'),
+        ),
+        'a = b',
+      );
+    });
+  });
+
+  group('ResultDisplay copy', () {
+    late List<String?> copied;
+
+    setUp(() {
+      copied = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied.add((call.arguments as Map)['text'] as String?);
+            }
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    Future<void> pumpResult(
+      WidgetTester tester,
+      EvaluationResult result, {
+      VoidCallback? onTap,
+    }) {
+      return tester.pumpWidget(
+        ProviderScope(
+          child: wrap(ResultDisplay(result: result, onTap: onTap)),
+        ),
+      );
+    }
+
+    for (final (result, expected) in copyableResults) {
+      testWidgets('a long press on ${result.runtimeType} copies "$expected"', (
+        tester,
+      ) async {
+        await pumpResult(tester, result);
+
+        await tester.longPress(find.byType(ResultDisplay));
+        await tester.pump();
+
+        expect(copied, [expected]);
+        expect(find.text('Copied: $expected'), findsOneWidget);
+      });
+
+      // A function conversion copies only the value inside the parentheses.
+      if (result is! FunctionConversionResult) {
+        testWidgets('${result.runtimeType} copies its largest line', (
+          tester,
+        ) async {
+          await pumpResult(tester, result);
+
+          final largest = tester
+              .widgetList<Text>(find.byType(Text))
+              .where((text) => text.style?.fontSize != null)
+              .reduce(
+                (a, b) => a.style!.fontSize! >= b.style!.fontSize! ? a : b,
+              );
+          expect(
+            primaryResultText(result),
+            largest.data!.replaceFirst(RegExp('^= '), ''),
+          );
+        });
+      }
+    }
+
+    testWidgets('a long press on the padding copies the result', (
+      tester,
+    ) async {
+      final (result, expected) = copyableResults.first;
+      await pumpResult(tester, result);
+
+      final box = tester.getRect(find.byType(ResultDisplay));
+      await tester.longPressAt(box.bottomRight - const Offset(5, 5));
+      await tester.pump();
+
+      expect(copied, [expected]);
+    });
+
+    for (final (index, result) in uncopyableResults.indexed) {
+      testWidgets(
+        'a long press on ${result.runtimeType} (case $index) copies nothing',
+        (tester) async {
+          await pumpResult(tester, result);
+
+          await tester.longPress(
+            find.byType(ResultDisplay),
+            warnIfMissed: false,
+          );
+          await tester.pump();
+
+          expect(copied, isEmpty);
+          expect(find.byType(SnackBar), findsNothing);
+        },
+      );
+    }
+
+    // The custom actions exposed on the node with the spoken [result].
+    List<CustomSemanticsAction> actionsFor(
+      WidgetTester tester,
+      EvaluationResult result,
+    ) {
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(resultSpeechLabel(result)),
+      );
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      return [
+        for (final id
+            in node.getSemanticsData().customSemanticsActionIds ??
+                const <int>[])
+          CustomSemanticsAction.getAction(id)!,
+      ];
+    }
+
+    testWidgets('the live region offers a Copy result action', (tester) async {
+      final handle = tester.ensureSemantics();
+      final (result, expected) = copyableResults[1];
+      await pumpResult(tester, result);
+
+      const action = CustomSemanticsAction(label: 'Copy result');
+      expect(actionsFor(tester, result), [action]);
+
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(resultSpeechLabel(result)),
+      );
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(action),
+      );
+      await tester.pump();
+      expect(copied, [expected]);
+      expect(find.text('Copied: $expected'), findsOneWidget);
+
+      handle.dispose();
+    });
+
+    testWidgets('no copy action is offered without a result', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final result in uncopyableResults) {
+        await pumpResult(tester, result, onTap: () {});
+        expect(actionsFor(tester, result), isEmpty);
+      }
       handle.dispose();
     });
   });

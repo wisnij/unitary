@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:unitary/features/currency/data/currency_rate_repository.dart';
 import 'package:unitary/features/freeform/presentation/freeform_screen.dart';
 import 'package:unitary/main.dart' as app;
+import 'package:unitary/shared/utils/android_api_level.dart';
+import 'package:unitary/shared/utils/copy_to_clipboard.dart';
 
 import 'helpers/real_prefs.dart';
 
@@ -69,5 +72,27 @@ void main() {
         expect(find.textContaining('= 0.5'), findsOneWidget);
       },
     );
+
+    // Only meaningful on API level 33 or later, as in CI: on older versions
+    // the expected value is the same as the provider's default.
+    testWidgets('the API level decides whether the system confirms copies', (
+      tester,
+    ) async {
+      await RealPrefs.clear();
+      await RealPrefs.seedFreshCurrencyTimestamp();
+
+      await app.main();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FreeformScreen)),
+        listen: false,
+      );
+      expect(
+        container.read(systemConfirmsCopyProvider),
+        systemConfirmsCopy(await readAndroidApiLevel()),
+      );
+    });
   });
 }

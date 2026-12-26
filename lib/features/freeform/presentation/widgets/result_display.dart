@@ -1,5 +1,7 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../shared/utils/copy_to_clipboard.dart';
 import '../../../../shared/utils/quantity_formatter.dart';
 import '../../data/idle_examples.dart';
 import '../../state/freeform_state.dart';
@@ -62,11 +64,39 @@ String _idleSpeech(FreeformExample? example) {
   return '$instruction Try: ${formatSpeech(hint)}';
 }
 
+/// The text to copy for [result], or null when there is no result to copy.
+///
+/// This is the line that [ResultDisplay] shows in its larger font, without a
+/// leading `"= "`.  For a function conversion, it is only the value: `20` for
+/// `tempC(20)`.  The switch is exhaustive over the sealed [EvaluationResult]
+/// type so a new variant cannot ship without a decision on what it copies.
+String? primaryResultText(EvaluationResult result) {
+  final line = switch (result) {
+    EvaluationSuccess(:final formattedResult) => formattedResult,
+    ConversionSuccess(:final formattedResult) => formattedResult,
+    ReciprocalConversionSuccess(:final formattedResult) => formattedResult,
+    UnitDefinitionResult(:final formattedResult) => formattedResult,
+    UnitListConversionResult(:final formattedResult) => formattedResult,
+    FunctionConversionResult(:final formattedValue) => formattedValue,
+    FunctionDefinitionResult(:final expression) => expression,
+    UnitListDefinitionResult(:final definition) => definition,
+    EvaluationIdle() => null,
+    EvaluationError() => null,
+  };
+  const prefix = '= ';
+  return line != null && line.startsWith(prefix)
+      ? line.substring(prefix.length)
+      : line;
+}
+
 /// Displays the evaluation result with appropriate styling.
 ///
 /// When [result] is [EvaluationIdle] and [onTap] is provided, the idle
 /// display is tappable: tapping it invokes [onTap] (typically to fill the
 /// input field with the example expression).
+///
+/// When there is a result to copy (see [primaryResultText]), long-pressing the
+/// display copies it.
 class ResultDisplay extends StatelessWidget {
   final EvaluationResult result;
   final VoidCallback? onTap;
@@ -352,10 +382,32 @@ class ResultDisplay extends StatelessWidget {
         ),
       );
     }
+
+    final copyText = primaryResultText(result);
+    if (copyText == null) {
+      return Semantics(
+        liveRegion: true,
+        label: resultSpeechLabel(result),
+        child: container,
+      );
+    }
+    void copy() => copyToClipboard(context, copyText);
     return Semantics(
       liveRegion: true,
       label: resultSpeechLabel(result),
-      child: container,
+      // Expose the long-press copy gesture as a discoverable action in the
+      // assistive-technology actions menu.
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Copy result'): copy,
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: () {
+          Feedback.forLongPress(context);
+          copy();
+        },
+        child: container,
+      ),
     );
   }
 }

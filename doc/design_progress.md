@@ -732,7 +732,7 @@ Questions that arose during design but haven't been resolved:
   - The setting is `UserSettings.autoUpdateRates`, stored under a key of the same name; a missing key means on, so existing installs need no migration.  The check is inside `CurrencyStatusNotifier.maybeRefresh()`, the only automatic request in the app, so no caller can skip it
   - Turning the switch on does not start a fetch; the check runs at the next launch
   - The privacy policy now says that the automatic request is on by default, that a new installation makes it on its first launch, and how to turn it off.  It has a new effective date
-- *No copy snackbar on Android 13 and later (December 26, 2026)*: see `openspec/changes/no-redundant-snackbar/`
+- *No copy snackbar on Android 13 and later (December 26, 2026)*: see `openspec/changes/archive/2026-12-26-no-redundant-snackbar/`
   - 2705 tests passing, `flutter analyze` clean
   - Android 13 (API level 33) and later show their own popup when an app copies text, and it partly covered the app's snackbar.  The app now shows no snackbar there, as Android's copy and paste guide recommends.  Older Android versions and all other platforms keep it
   - Android has no API that tells whether the popup appeared, so the app decides by API level.  Flutter does not expose the level, so `MainActivity` has a small platform channel that returns it, which avoids a new dependency.  `main()` reads it once before the first frame; if that fails, the snackbar is shown

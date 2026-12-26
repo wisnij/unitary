@@ -229,7 +229,7 @@ Long-pressing any segment of a unit list row, or invoking its "Copy value" seman
 - Parts SHALL be joined with ` + `.  A part after the first whose text starts with `-` SHALL be joined with ` - ` instead, without its sign.  The first part SHALL keep its sign.
 - If every segment with text is zero, the copied text SHALL be `0` followed by the last member unit.
 
-The copied text SHALL NOT be normalized and SHALL NOT start with `= `.  A brief confirmation snackbar SHALL be shown.  If every segment is empty, the long press SHALL do nothing.
+The copied text SHALL NOT be normalized and SHALL NOT start with `= `.  The copy SHALL be confirmed as defined in the `copy-confirmation` capability.  If every segment is empty, the long press SHALL do nothing.
 
 #### Scenario: Copy a target row
 

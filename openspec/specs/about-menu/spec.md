@@ -34,7 +34,7 @@ The app SHALL provide a dedicated About screen (analogous to the Settings screen
 - **THEN** its entries are, from top to bottom: Project home, Source code, Privacy policy, License terms, Version, Build
 
 ### Requirement: Version entry displays app version
-The About screen SHALL display the current app version number (e.g. "0.5.9") as a non-interactive informational tile.  The version SHALL be read at runtime using `package_info_plus`.  Long-pressing the tile SHALL copy the version string to the clipboard and show a brief confirmation.
+The About screen SHALL display the current app version number (e.g. "0.5.9") as a non-interactive informational tile.  The version SHALL be read at runtime using `package_info_plus`.  Long-pressing the tile SHALL copy the version string to the clipboard and confirm the copy as defined in the `copy-confirmation` capability.
 
 #### Scenario: Version tile shows app version
 - **WHEN** the About screen is displayed and `package_info_plus` has resolved
@@ -46,10 +46,10 @@ The About screen SHALL display the current app version number (e.g. "0.5.9") as 
 
 #### Scenario: Long-pressing Version tile copies value
 - **WHEN** the user long-presses the Version tile
-- **THEN** the version string is copied to the clipboard and a confirmation snackbar is shown
+- **THEN** the version string is copied to the clipboard, and the copy is confirmed as defined in `copy-confirmation`
 
 ### Requirement: Build entry displays build metadata
-The About screen SHALL display build metadata (e.g. "20260315-123456.abc1234") as a non-interactive informational tile.  The metadata SHALL be read from the `BUILD_METADATA` compile-time constant.  The tile SHALL be hidden entirely when no build metadata is set (i.e. when `BUILD_METADATA` is absent or empty).  Long-pressing the tile SHALL copy the metadata string to the clipboard and show a brief confirmation.
+The About screen SHALL display build metadata (e.g. "20260315-123456.abc1234") as a non-interactive informational tile.  The metadata SHALL be read from the `BUILD_METADATA` compile-time constant.  The tile SHALL be hidden entirely when no build metadata is set (i.e. when `BUILD_METADATA` is absent or empty).  Long-pressing the tile SHALL copy the metadata string to the clipboard and confirm the copy as defined in the `copy-confirmation` capability.
 
 #### Scenario: Build tile shown when metadata present
 - **WHEN** the app was compiled with a non-empty `BUILD_METADATA` dart-define
@@ -61,7 +61,7 @@ The About screen SHALL display build metadata (e.g. "20260315-123456.abc1234") a
 
 #### Scenario: Long-pressing Build tile copies value
 - **WHEN** the user long-presses the Build tile
-- **THEN** the build metadata string is copied to the clipboard and a confirmation snackbar is shown
+- **THEN** the build metadata string is copied to the clipboard, and the copy is confirmed as defined in `copy-confirmation`
 
 ### Requirement: License terms entry opens formatted license text
 The About screen SHALL contain a tappable "License terms" entry with subtitle "GNU AGPL 3.0".  When tapped, the app SHALL navigate to a full-screen view that renders the GNU Affero General Public License version 3 as formatted Markdown, bundled as an asset from `LICENSE.md`.  Any hyperlinks in the license text SHALL be tappable and open in the system browser.

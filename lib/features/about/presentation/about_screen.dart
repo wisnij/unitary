@@ -1,9 +1,9 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/utils/copy_to_clipboard.dart';
 import '../../settings/state/package_info_provider.dart';
 import '../about_constants.dart';
 import '../state/build_metadata_provider.dart';
@@ -13,16 +13,6 @@ import 'privacy_screen.dart';
 /// About screen with version, build, license, and project link.
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
-
-  void _copyToClipboard(BuildContext context, String value) {
-    Clipboard.setData(ClipboardData(text: value));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Copied: $value'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
 
   Future<void> _openUrl(String url) async {
     try {
@@ -91,25 +81,25 @@ class AboutScreen extends ConsumerWidget {
               // in the assistive-technology actions menu.
               customSemanticsActions: {
                 const CustomSemanticsAction(label: 'Copy version'): () =>
-                    _copyToClipboard(context, version),
+                    copyToClipboard(context, version),
               },
               child: ListTile(
                 title: const Text('Version'),
                 subtitle: Text(version),
-                onLongPress: () => _copyToClipboard(context, version),
+                onLongPress: () => copyToClipboard(context, version),
               ),
             ),
             if (effectiveBuildMetadata.isNotEmpty)
               Semantics(
                 customSemanticsActions: {
                   const CustomSemanticsAction(label: 'Copy build'): () =>
-                      _copyToClipboard(context, effectiveBuildMetadata),
+                      copyToClipboard(context, effectiveBuildMetadata),
                 },
                 child: ListTile(
                   title: const Text('Build'),
                   subtitle: Text(effectiveBuildMetadata),
                   onLongPress: () =>
-                      _copyToClipboard(context, effectiveBuildMetadata),
+                      copyToClipboard(context, effectiveBuildMetadata),
                 ),
               ),
           ],

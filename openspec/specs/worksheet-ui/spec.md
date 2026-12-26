@@ -314,8 +314,8 @@ window size class and on whether a worksheet is currently active:
 
 ### Requirement: Copy value on long press
 Long-pressing a plain row's numeric input field SHALL copy its current
-displayed value to the system clipboard and show a brief confirmation
-snackbar.  If the field is empty, the long press SHALL be a no-op.  For a unit
+displayed value to the system clipboard and confirm the copy as defined in the
+`copy-confirmation` capability.  If the field is empty, the long press SHALL be a no-op.  For a unit
 list row, the copied text is defined in the `worksheet-unit-list-rows`
 capability.  The long press SHALL copy instead of focusing the field or
 selecting its text, except on the field that has focus: there the long press
@@ -328,7 +328,8 @@ can discover and trigger it without knowing the long-press gesture.
 
 #### Scenario: Long press copies value
 - **WHEN** the user long-presses a non-empty numeric input field of a plain row
-- **THEN** the field's current text is copied to the clipboard
+- **THEN** the field's current text is copied to the clipboard, and the copy is
+  confirmed as defined in `copy-confirmation`
 
 #### Scenario: Long press does not select text
 - **WHEN** the user long-presses a numeric input field that does not have focus

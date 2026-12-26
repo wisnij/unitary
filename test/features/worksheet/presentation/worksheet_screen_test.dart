@@ -9,6 +9,7 @@ import 'package:unitary/features/worksheet/presentation/widgets/unit_list_field.
 import 'package:unitary/features/worksheet/presentation/worksheet_screen.dart';
 import 'package:unitary/features/worksheet/state/worksheet_provider.dart';
 import 'package:unitary/shared/readable_width.dart';
+import 'package:unitary/shared/utils/copy_to_clipboard.dart';
 
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/repository_overrides.dart';
@@ -518,12 +519,35 @@ void main() {
       await tester.pump();
 
       expect(lastClipboardText(), '1');
-      expect(find.text('Copied 1'), findsOneWidget);
+      expect(find.text('Copied: 1'), findsOneWidget);
       final editable = tester.widget<EditableText>(
         find.descendant(of: field, matching: find.byType(EditableText)),
       );
       expect(editable.focusNode.hasFocus, isFalse);
       expect(editable.controller.selection.isCollapsed, isTrue);
+    });
+
+    testWidgets('a copy shows no snackbar when the system confirms it', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        WorksheetScreen(onNavigate: (_) {}),
+        repos: repos,
+        overrides: [systemConfirmsCopyProvider.overrideWithValue(true)],
+      );
+      selectTemplate(tester, 'length');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '1000');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.byType(TextField).at(1));
+      await tester.pump();
+
+      expect(lastClipboardText(), '1');
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('a long press on the focused field selects text', (
@@ -569,7 +593,7 @@ void main() {
       await tester.pump();
 
       expect(lastClipboardText(), '5 ft + 3 in');
-      expect(find.text('Copied 5 ft + 3 in'), findsOneWidget);
+      expect(find.text('Copied: 5 ft + 3 in'), findsOneWidget);
     });
 
     testWidgets('Copy value action on an empty field is a no-op', (

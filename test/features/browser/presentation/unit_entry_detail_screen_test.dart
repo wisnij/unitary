@@ -14,6 +14,7 @@ import 'package:unitary/core/domain/models/unit_repository_provider.dart';
 import 'package:unitary/features/browser/presentation/unit_entry_detail_screen.dart';
 import 'package:unitary/features/currency/data/currency_rate_repository.dart';
 import 'package:unitary/features/currency/state/currency_provider.dart';
+import 'package:unitary/shared/utils/copy_to_clipboard.dart';
 
 import '../../../helpers/pump_app.dart';
 import '../../../helpers/repository_overrides.dart';
@@ -46,6 +47,7 @@ Future<void> _pumpScreen(
   BrowseEntryKind kind,
   UnitRepository repo, {
   CurrencyRateRepository? currencyRateRepo,
+  bool systemConfirmsCopies = false,
 }) {
   return pumpApp(
     tester,
@@ -54,6 +56,7 @@ Future<void> _pumpScreen(
     overrides: [
       if (currencyRateRepo != null)
         currencyRateRepositoryProvider.overrideWithValue(currencyRateRepo),
+      systemConfirmsCopyProvider.overrideWithValue(systemConfirmsCopies),
     ],
   );
 }
@@ -723,6 +726,22 @@ void main() {
       await tester.pump();
       expect(lastClipboardText(), 'm');
       expect(find.text('Copied: m'), findsOneWidget);
+    });
+
+    testWidgets('a copy shows no snackbar when the system confirms it', (
+      tester,
+    ) async {
+      await _pumpScreen(
+        tester,
+        'm',
+        BrowseEntryKind.unit,
+        _buildRepo(),
+        systemConfirmsCopies: true,
+      );
+      await tester.longPress(find.text('m').first);
+      await tester.pump();
+      expect(lastClipboardText(), 'm');
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('long-pressing Definition copies expression for derived unit', (

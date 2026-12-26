@@ -159,7 +159,7 @@ Core worksheet mode is implemented.  See Phase 6 design notes above.
 - Freeform: errors render in the result display and are announced via a polite live region with an "Error: " prefix; unknown units, circular definitions, and dimension mismatches have specific messages
 - Worksheets: per-cell red error text with an `error_outline` icon (non-color indicator) and native invalid-field semantics; worksheet-specific dimension-mismatch phrasing
 - Background operations: currency refresh shows a spinner, enforces a 60-second cooldown, and surfaces failures in a dialog without disturbing stored rates
-- Success feedback: copy actions confirm via SnackBar; evaluation results are announced to screen readers
+- Success feedback: copy actions confirm via SnackBar, except on Android 13 and later, where the system shows its own popup; evaluation results are announced to screen readers
 
 **Remaining**: no systematic pass over error-message *wording* (exact phrasing, actionable fix suggestions) has been done; treat as release-polish if user testing surfaces confusing messages.
 
@@ -204,7 +204,7 @@ Questions that arose during design but haven't been resolved:
 
 ---
 
-*Last Updated: December 23, 2026*
+*Last Updated: December 26, 2026*
 *Design Sessions:*
 
 - *Initial requirements gathering and core architecture*
@@ -732,3 +732,10 @@ Questions that arose during design but haven't been resolved:
   - The setting is `UserSettings.autoUpdateRates`, stored under a key of the same name; a missing key means on, so existing installs need no migration.  The check is inside `CurrencyStatusNotifier.maybeRefresh()`, the only automatic request in the app, so no caller can skip it
   - Turning the switch on does not start a fetch; the check runs at the next launch
   - The privacy policy now says that the automatic request is on by default, that a new installation makes it on its first launch, and how to turn it off.  It has a new effective date
+- *No copy snackbar on Android 13 and later (December 26, 2026)*: see `openspec/changes/archive/2026-12-26-no-redundant-snackbar/`
+  - 2705 tests passing, `flutter analyze` clean
+  - Android 13 (API level 33) and later show their own popup when an app copies text, and it partly covered the app's snackbar.  The app now shows no snackbar there, as Android's copy and paste guide recommends.  Older Android versions and all other platforms keep it
+  - Android has no API that tells whether the popup appeared, so the app decides by API level.  Flutter does not expose the level, so `MainActivity` has a small platform channel that returns it, which avoids a new dependency.  `main()` reads it once before the first frame; if that fails, the snackbar is shown
+  - The worksheet, unit detail, and About screens now share one `copyToClipboard()` helper, so the snackbar is the same everywhere: `Copied: <text>`, for 2 seconds
+  - In a browser on Android 13 or later, both messages can still appear, because a browser does not reliably report the Android version
+  - Checked on emulators: Android 13 shows only the system popup on all three screens, and Android 12 shows only the snackbar.  The system popup sends a "Text copied" announcement to screen readers

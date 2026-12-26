@@ -1,5 +1,4 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +8,7 @@ import '../../../core/domain/models/quantity.dart';
 import '../../../core/domain/models/unit.dart';
 import '../../../core/domain/models/unit_repository.dart';
 import '../../../core/domain/models/unit_repository_provider.dart';
+import '../../../shared/utils/copy_to_clipboard.dart';
 import '../../../shared/utils/date_formatter.dart';
 import '../../../shared/utils/quantity_formatter.dart';
 import '../../currency/data/currency_rate_repository.dart';
@@ -178,15 +178,7 @@ class _DetailText extends StatelessWidget {
       return textWidget;
     }
 
-    void copy() {
-      Clipboard.setData(ClipboardData(text: text));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Copied: $text'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
+    void copy() => copyToClipboard(context, text);
 
     return Semantics(
       // Expose the long-press copy gesture as a discoverable action in the

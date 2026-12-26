@@ -14,6 +14,8 @@ import 'features/settings/data/settings_repository.dart';
 import 'features/settings/state/settings_provider.dart';
 import 'features/worksheet/data/worksheet_repository.dart';
 import 'features/worksheet/state/worksheet_provider.dart';
+import 'shared/utils/android_api_level.dart';
+import 'shared/utils/copy_to_clipboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +29,7 @@ Future<void> main() async {
   final worksheetRepo = WorksheetRepository(prefs);
   final historyRepo = FreeformHistoryRepository(prefs);
   final currencyRateRepo = CurrencyRateRepository(prefs);
+  final androidApiLevel = await readAndroidApiLevel();
 
   // Apply stored currency rates to the unit repository before the first frame
   // so that currency conversions are live from launch.
@@ -59,6 +62,9 @@ Future<void> main() async {
         worksheetRepositoryProvider.overrideWithValue(worksheetRepo),
         freeformHistoryRepositoryProvider.overrideWithValue(historyRepo),
         currencyRateRepositoryProvider.overrideWithValue(currencyRateRepo),
+        systemConfirmsCopyProvider.overrideWithValue(
+          systemConfirmsCopy(androidApiLevel),
+        ),
       ],
       child: const UnitaryApp(),
     ),
